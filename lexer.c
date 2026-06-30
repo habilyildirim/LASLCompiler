@@ -35,7 +35,7 @@ const _symbol symbol_table[] =
 	{']',  SYMBOL_RBRACKET},
 	{'\'', SYMBOL_SINGLE_QUOTE},
 	{'"',  SYMBOL_DOUBLE_QUOTE},
-	{'#',  KEYWORD_FUNCTION},
+	{'#',  SYMBOL_HASH},
 	{'+',  SYMBOL_PLUS},
 	{'-',  SYMBOL_MINUS},
 	{'*',  SYMBOL_MULTIPLY},
@@ -86,10 +86,11 @@ const _keyword keyword_table[] =
 {
 	{"INCLUDE",  KEYWORD_INCLUDE},
 	{"DEFINE",   KEYWORD_MACRO},
+	{"function", KEYWORD_FUNCTION},
 	{"return",   KEYWORD_RETURN},
 	{"jump",     KEYWORD_JUMPER},
 };
-#define KEYWORD_TABLE_LENGTH 4
+#define KEYWORD_TABLE_LENGTH 5
 
 /* ======================================== TOOLS ======================================== */
 
@@ -659,5 +660,6 @@ void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
 
 		update_position(i);
 	}
+
 	free(lexeme_buffer);
 }
