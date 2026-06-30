@@ -24,7 +24,6 @@
 #include "diagnostic.h"
 
 FILE* llvm;
-
 IR* tmp_buffer;
 uint tmpbuffer_counter = 0;
 
@@ -152,7 +151,7 @@ void generate_bin(char* out)
 		{
 	    	if (system("llc a.ll -filetype=obj -o a.obj") != 0)
 	        	codegen_error(0, 0, LLVM_CANNOT_COMPILE);
-	    	if (system("lld-link a.obj /OUT:a.exe") != 0)
+	    	if (system("clang a.obj /OUT:a.exe") != 0)
 	        	codegen_error(0, 0, LLVM_CANNOT_LINK);
 
 			clear(out);
@@ -163,7 +162,7 @@ void generate_bin(char* out)
 		{
 			if (system("llc a.ll -filetype=obj -o a.o") != 0)
 				codegen_error(0, 0, LLVM_CANNOT_COMPILE);
-			if (system("ld.lld a.o -o a") != 0)
+			if (system("clang a.o -o a") != 0)
 				codegen_error(0, 0, LLVM_CANNOT_LINK);
 
 			clear(out);
@@ -175,7 +174,7 @@ void generate_bin(char* out)
 		char* compile = malloc(256);
 		sprintf(compile, "llc %s.ll -filetype=obj -o %s.obj", out, out);
 	    char* link = malloc(256);
-	    sprintf(compile, "lld-link %s.obj /OUT:%s.exe", out, out);
+	    sprintf(compile, "clang %s.obj /OUT:%s.exe", out, out);
 
 	    if (system(compile) != 0)
 	    	codegen_error(0, 0, LLVM_CANNOT_COMPILE);
@@ -187,7 +186,7 @@ void generate_bin(char* out)
 		char* compile = malloc(256);
 		sprintf(compile, "llc %s.ll -filetype=obj -o %s.o", out, out);
 		char* link = malloc(256);
-		sprintf(link, "ld.lld %s.o -o %s", out, out);
+		sprintf(link, "clang %s.o -o %s", out, out);
 
 		if (system(compile) != 0)
 			codegen_error(0, 0, LLVM_CANNOT_COMPILE);
@@ -268,12 +267,22 @@ void parse_ir()
 		{
 			case TYPE_FUNC:
 				if (scope)
-					fprintf(llvm, "}");
+					fprintf(llvm, "}\n");
 				else
 					scope = 1;
 
-				fprintf(llvm, "define %s @%s(", ir[i].func.type, 
-												ir[i].func.name);
+				if (strcmp(ir[i].func.name, "main") == 0)
+				{
+					fprintf(llvm, 
+						"define i32 @main(i32 %%argc, ptr %%argv");
+				}
+				else
+				{
+					fprintf(llvm, "define %s @%s(", 
+						ir[i].func.type, 
+						ir[i].func.name);
+				}
+
 				// Handle args
 				for (uint c = 0; c < ir[i].func.argc; c++)
 				{
@@ -800,18 +809,8 @@ void codegen_main(char* out)
 		sprintf(llvmfile_name, "%s.ll", out);
 		llvm = fopen(llvmfile_name, "wr");
 	}
+
 	parse_ir();
-
-	fprintf(llvm,
-	"define void @_start() {\n"
-	"entry:\n"
-		"\t%%r = call i32 @main()\n"
-		"\t%%r64 = sext i32 %%r to i64\n"
-		"\tcall void asm sideeffect \"syscall\", \"{rax},{rdi}\"(i64 60, i64 %%r64)\n"
-		"\tunreachable\n"
-	"}\n"
-	);
-
 	fclose(llvm);
 	generate_bin(out);
 }

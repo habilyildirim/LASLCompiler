@@ -29,7 +29,7 @@ uint var_counter = 0;
 AST* function_buffer;
 uint function_counter = 0;
 
-AST* label_buffer;
+AST* label_buffer;	
 uint label_counter = 0;
 
 int definiton_control(const char* type, const AST current)
@@ -436,7 +436,7 @@ void semantic_main()
 
 	if (!main_key)
 	{
-		semantic_error(diagnostic_srcfile, 0, 0, 0, 0, 0, 
+		semantic_error(diagnostic_srcfile, 0, 0, 0, 0, 0,
 			NULL, MAIN_FUNC_NOT_EXISTS);
 	}
 }

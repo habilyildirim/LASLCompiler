@@ -352,7 +352,7 @@ char* expr(EXPR* e)
 			}
 			else
 			{
-				fprintf(ir_source, "tmp t%d load %s %s\n", 
+				fprintf(ir_source, "tmp t%d load %s %s\n",
 					tmp_counter, type, e->identifier);
 				emit_tmp_singleop(OP_LOAD, type, result_identifier,
 					e->identifier, NULL, NULL, "load", 0, 0);
