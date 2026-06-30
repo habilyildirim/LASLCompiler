@@ -25,6 +25,7 @@
 
 AST* var_buffer;
 uint var_counter = 0;
+char* current_scope = NULL;
 
 AST* function_buffer;
 uint function_counter = 0;
@@ -109,11 +110,16 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             if (is_int(data_type) < 1)
             {
            		semantic_error(diagnostic_srcfile, ast_root.line,  ast_root.column,
-           			ast_root.scope, ast_root.scpline, ast_root.scpcolumn, NULL, TYPE_ERROR);	
+           			ast_root.scope, ast_root.scpline, ast_root.scpcolumn, NULL, TYPE_ERROR);
             }
 
             break;
         case NODE_IDENTIFIER:
+        	// Pass CLI Argument - CLI argc
+			if (strcmp(ast_root.scope, "main") == 0 &&
+				strcmp(e->identifier, "argc") == 0)
+				break;
+
         	if (strcmp(ast_root.scope, "global") == 0)
         	{
         		semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
@@ -203,7 +209,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             	// Call return type control
             	if (is_int(function_buffer[index].function.type) && is_int(data_type))
             		break;
-
+					
             	if (strcmp(function_buffer[index].function.type, data_type) != 0)
             	{
             		semantic_error(diagnostic_srcfile, ast_root.line,  ast_root.column,

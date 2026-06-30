@@ -1,0 +1,9 @@
+# i32 test(i32 s)
+{
+	return s;
+}
+
+# i32 main()
+{
+	return test(argc);
+}

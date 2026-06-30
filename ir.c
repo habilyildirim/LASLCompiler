@@ -341,8 +341,19 @@ char* expr(EXPR* e)
 		{
 			char* result_identifier = NULL;
 			asprintf(&result_identifier, "t%d", tmp_counter);
-			char* type = get_vartype(e->identifier);
 
+			// Parse CLI argument counter - CLI argc
+			if (strcmp(general_scope, "main") == 0 && 
+				strcmp(e->identifier, "argc") == 0)
+			{
+				emit_tmp_singleop(OP_CONST, "i32", result_identifier,
+					"%argc", NULL, NULL, NULL, 0, 0);
+
+				tmp_counter++;
+				return result_identifier;
+			}
+
+			char* type = get_vartype(e->identifier);
 			if (is_local(e->identifier) == 0)
 			{
 				fprintf(ir_source, "tmp t%d load %s @%s\n",
