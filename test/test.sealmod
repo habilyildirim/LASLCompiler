@@ -1,0 +1,5 @@
+function i32 cc()
+{
+	return 1;
+}
+@

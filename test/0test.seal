@@ -4,6 +4,8 @@ function i32 level_3_multiplier(i32 val)
     return doubled;
 }
 
+INCLUDE "/home/user01/seal-language-compiler/test/test.sealmod"
+
 function i32 level_2_loop(i32 start, i32 target)
 {
     :nested_loop
@@ -31,5 +33,5 @@ function i32 main()
 	i32 a[2];
 	a[1] = 32;
 	
-    return is_correct + a[1] + argc;
+    return is_correct + a[1] + argc + cc();
 }

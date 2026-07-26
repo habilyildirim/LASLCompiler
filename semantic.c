@@ -241,12 +241,13 @@ void semantic_main()
 		switch (ast[i].type)
 		{
 			case INCLUDE:
+				/*
 				if (read_f(ast[i].include.lib) < 0)
 				{
 					semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column,
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
 						ast[i].label.name, FILE_NOT_OPEN);
-				}
+				}*/
 
 				break;
 			case LABEL:

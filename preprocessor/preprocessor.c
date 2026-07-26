@@ -116,8 +116,6 @@ char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
 	if ((*part).middle[strlen((*part).middle) - 2] != '@')
 		prep_error(for_middle, 0, 0, END_SYMBOL);
 
-    free(for_top);
-	free(for_middle);
     return for_top;
 }
 
@@ -174,7 +172,7 @@ void get_bottom(char* rf, uint start, uint stop, incpart* part)
 
 void clear_posstrg(incpart* part)
 {
-    clear_buffer((*part).middle, &(*part).middlebuffer_size); // burada clear adres ıstıyor (*part).middlebuffer_size calısmaz oyuzden boyle yaptım
+    clear_buffer((*part).middle, &(*part).middlebuffer_size);
     clear_buffer((*part).bottom, &(*part).bottombuffer_size);
 
     (*part).middlebuffer_size = 128;
@@ -356,11 +354,11 @@ void diagnostic_marker(char* rf_path, incpart* part)
 	        continue;
 	    }
 
-	    dp_buffer[dpb_counter] = root_file[i];
+		dp_buffer[dpb_counter] = root_file[i];
 	    dpb_counter++;
 	    dp_buffer[dpb_counter] = '\0';
 
-	    if (strcmp(dp_buffer, "INCLUDE") == 0)
+		if (strcmp(dp_buffer, "INCLUDE") == 0)
 	    {
 	    	char* result = include_handler(root_file, rf_counter, i, &(*part));
 			if (result == NULL)
