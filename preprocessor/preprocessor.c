@@ -23,7 +23,6 @@
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdlib.h>
 #include <unistd.h>
 #include <stdint.h>
 
@@ -38,23 +37,29 @@
 	included file to the end of the root file
 */
 
-char* top;
-char* middle;
-char* bottom;
+// Include parts
+typedef struct
+{
+	char* top;
+	char* middle;
+	char* bottom;
 
-uint middle_size = 128;
-uint topbuffer_size = 128;
-uint middlebuffer_size = 128;
-uint bottombuffer_size = 128;
+	uint topbuffer_size;
+	uint middlebuffer_size;
+	uint bottombuffer_size;
+
+	uint incfile_size;
+}
+incpart;
 
 char* root_file;
 uint rf_counter = 0;
 
-char* include_handler(char* rf, uint rf_counter, uint i)
+char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
 {
     char* for_top = malloc(128);
     uint c = 0;
-    char* for_middle = malloc(middlebuffer_size);
+    char* for_middle = malloc((*part).middlebuffer_size);
     uint d = 0;
     i++;
 
@@ -88,10 +93,10 @@ char* include_handler(char* rf, uint rf_counter, uint i)
         for_top[c] = rf[i];
 		c++;
 
-        if (d + 1 >= middlebuffer_size)
+        if (d + 1 >= (*part).middlebuffer_size)
         {
-            middlebuffer_size *= 2;
-            char* tmp = realloc(for_middle, middlebuffer_size);
+            (*part).middlebuffer_size *= 2;
+            char* tmp = realloc(for_middle, (*part).middlebuffer_size);
             for_middle = tmp;
         }
 
@@ -103,12 +108,12 @@ char* include_handler(char* rf, uint rf_counter, uint i)
     c++;
     for_top[c] = '\0';
 	for_middle[d] = '\0';
-    middle = open_buffer(for_middle, &middle_size);
+    (*part).middle = open_buffer(for_middle, &(*part).incfile_size); 
 
-	if (middle == NULL) 
+	if ((*part).middle == NULL) 
 		return NULL;
 
-	if (middle[strlen(middle) - 2] != '@')
+	if ((*part).middle[strlen((*part).middle) - 2] != '@')
 		prep_error(for_middle, 0, 0, END_SYMBOL);
 
     free(for_top);
@@ -116,7 +121,7 @@ char* include_handler(char* rf, uint rf_counter, uint i)
     return for_top;
 }
 
-void sync_top(char* synced, uint *i)
+void sync_top(char* synced, uint *i, incpart* part)
 {
 	/*
 		add remaining chars to top 
@@ -126,57 +131,57 @@ void sync_top(char* synced, uint *i)
 
     for (uint c = 0; synced[c] != '\0'; c++)
     {
-        if (*i + 1 >= topbuffer_size)
+        if (*i + 1 >= (*part).topbuffer_size)
         {
-            topbuffer_size *= 2;
-            char* tmp = realloc(top, topbuffer_size);
-            top = tmp;
+            (*part).topbuffer_size *= 2;
+            char* tmp = realloc((*part).top, (*part).topbuffer_size);
+            (*part).top = tmp;
         }
 
-        top[*i] = synced[c];
+        (*part).top[*i] = synced[c];
         (*i)++;
     }
 
-    if (*i + 2 >= topbuffer_size)
+    if (*i + 2 >= (*part).topbuffer_size)
     {
-        topbuffer_size *= 2;
-        top = realloc(top, topbuffer_size);
+        (*part).topbuffer_size *= 2;
+        (*part).top = realloc((*part).top, (*part).topbuffer_size);
     }
 
-    top[*i] = '\n';
-    top[*i + 1] = '\0';
+    (*part).top[*i] = '\n';
+    (*part).top[*i + 1] = '\0';
 }
 
-void get_bottom(char* rf, uint start, uint stop)
+void get_bottom(char* rf, uint start, uint stop, incpart* part)
 {
     uint l = 0;
 
     for (uint c = start + 1; c < stop; c++)
     {
-        if (l + 1 >= bottombuffer_size)
+        if (l + 1 >= (*part).bottombuffer_size)
         {
-            bottombuffer_size *= 2;
-            char* tmp = realloc(bottom, bottombuffer_size);
-            bottom = tmp;
+            (*part).bottombuffer_size *= 2;
+            char* tmp = realloc((*part).bottom, (*part).bottombuffer_size);
+            (*part).bottom = tmp;
         }
 
-        bottom[l] = rf[c];
+        (*part).bottom[l] = rf[c];
         l++;
     }
 
-    bottom[l] = '\0';
+    (*part).bottom[l] = '\0';
 }
 
-void clear_posstrg()
+void clear_posstrg(incpart* part)
 {
-    clear_buffer(middle, &middlebuffer_size);
-    clear_buffer(bottom, &bottombuffer_size);
+    clear_buffer((*part).middle, &(*part).middlebuffer_size); // burada clear adres ıstıyor (*part).middlebuffer_size calısmaz oyuzden boyle yaptım
+    clear_buffer((*part).bottom, &(*part).bottombuffer_size);
 
-    middlebuffer_size = 128;
-    bottombuffer_size = 128;
+    (*part).middlebuffer_size = 128;
+    (*part).bottombuffer_size = 128;
 
-    middle = malloc(middlebuffer_size);
-    bottom = malloc(bottombuffer_size);
+    (*part).middle = malloc((*part).middlebuffer_size);
+    (*part).bottom = malloc((*part).bottombuffer_size);
 }
 
 
@@ -214,25 +219,25 @@ void pass_scan(char chr, char* str)
 		commentline_key = 0;
 }
 
-void analyzer(char* converted)
+void analyzer(char* converted, incpart* part)
 {
 	root_file = open_buffer(converted, &rf_counter);
 	char* prep_buffer = malloc(128);
 	uint pb_size = 0;
 
-	top = malloc(topbuffer_size);
-	middle = malloc(middlebuffer_size);
-	bottom = malloc(bottombuffer_size);
+	(*part).top = malloc((*part).topbuffer_size);
+	(*part).middle = malloc((*part).middlebuffer_size);
+	(*part).bottom = malloc((*part).bottombuffer_size);
 
 	for (uint i = 0; i < rf_counter; i++)
 	{
-	    if (i + 1 >= topbuffer_size)
+	    if (i + 1 >= (*part).topbuffer_size)
 	    {
-	        topbuffer_size *= 2;
-	        char* tmp = realloc(top, topbuffer_size);
-	        top = tmp;
+	        (*part).topbuffer_size *= 2;
+	        char* tmp = realloc((*part).top, (*part).topbuffer_size);
+	        (*part).top = tmp;
 	    }
-	    top[i] = root_file[i];
+	    (*part).top[i] = root_file[i];
 
 		pass_scan(root_file[i], prep_buffer);
 		if (delimiter_key == 1 || commentline_key == 1)
@@ -254,22 +259,22 @@ void analyzer(char* converted)
 
 	    if (strcmp(prep_buffer, "INCLUDE") == 0)
 	    {
-	        char* result = include_handler(root_file, rf_counter, i);
+	        char* result = include_handler(root_file, rf_counter, i, &(*part));
 
 	        if (result == NULL)
 	        	return;
 
-	        sync_top(result, &i);
-	        get_bottom(root_file, i, rf_counter);
-	        char* tmp_root = strdup(top);
-	        size_t new_size = strlen(tmp_root) + strlen(middle) + strlen(bottom) + 1;
+	        sync_top(result, &i, &(*part));
+	        get_bottom(root_file, i, rf_counter, &(*part));
+	        char* tmp_root = strdup((*part).top);
+	        size_t new_size = strlen(tmp_root) + strlen((*part).middle) + strlen((*part).bottom) + 1;
 	        char* resized = realloc(tmp_root, new_size);
 	        tmp_root = resized;
-	        strcat(tmp_root, middle);
-	        strcat(tmp_root, bottom);
+	        strcat(tmp_root, (*part).middle);
+	        strcat(tmp_root, (*part).bottom);
 	        root_file = tmp_root;
 	        rf_counter = strlen(root_file);
-	        clear_posstrg();
+	        clear_posstrg(&(*part));
 	        pb_size = 0;
 	    }
 	}
@@ -283,7 +288,7 @@ typedef struct
 dpfile_layer;
 
 char* diagnostic_mark;
-void diagnostic_marker(char* rf_path)
+void diagnostic_marker(char* rf_path, incpart* part)
 {
 	uint dpb_size = 128;
 	uint dpb_counter = 0;
@@ -357,7 +362,7 @@ void diagnostic_marker(char* rf_path)
 
 	    if (strcmp(dp_buffer, "INCLUDE") == 0)
 	    {
-	    	char* result = include_handler(root_file, rf_counter, i);
+	    	char* result = include_handler(root_file, rf_counter, i, &(*part));
 			if (result == NULL)
 				return;
 
@@ -370,6 +375,12 @@ void diagnostic_marker(char* rf_path)
 
 void pp_main(char* *converted)
 {
-	analyzer(*converted);
-	diagnostic_marker(*converted);
+	incpart part;
+	part.incfile_size = 128;
+	part.topbuffer_size = 128;
+	part.middlebuffer_size = 128;
+	part.bottombuffer_size = 128;
+
+	analyzer(*converted, &part);
+	diagnostic_marker(*converted, &part);
 }
