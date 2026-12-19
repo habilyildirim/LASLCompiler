@@ -1,6 +1,6 @@
 /*
 
-	Seal Compiler - Code Generator
+	LASL Compiler - Code Generator
 	Copyright (C) 2026 Habil Yıldırım
 
 	This program is free software: you can redistribute it and/or modify
@@ -84,10 +84,10 @@ void clear(char* out)
 		if (!arg_flagref.ir)
 		{
 			#ifdef _WIN32
-				if (system("del sealir.sir") != 0)
+				if (system("del laslir.sir") != 0)
 					printf("IR cannot be cleared. Check permisson\n");
 			#else
-				if (system("rm sealir.sir") != 0)
+				if (system("rm laslir.sir") != 0)
 					printf("IR cannot be cleared. Check permisson\n");
 			#endif
 		}
@@ -135,10 +135,10 @@ void clear(char* out)
 	if (!arg_flagref.ir)
 	{
 		#ifdef _WIN32
-			if (system("del sealir.sir") != 0)
+			if (system("del laslir.sir") != 0)
 				printf("IR cannot be cleared. Check permisson\n");
 		#else
-			if (system("rm sealir.sir") != 0)
+			if (system("rm laslir.sir") != 0)
 				printf("IR cannot be cleared. Check permisson\n");
 		#endif
 	}

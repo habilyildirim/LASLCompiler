@@ -1,6 +1,6 @@
 /*
 
-	Seal Compiler - Diagnostic
+	LASL Compiler - Diagnostic
 
 	Copyright (C) 2026 Habil Yıldırım
 
@@ -23,7 +23,7 @@
 #include "diagnostic.h"
 #include "preprocessor/preprocessor.h"
 
-#define HELP_OUT "Useage: seal [options] [value]\n" \
+#define HELP_OUT "Useage: lc [options] [value]\n" \
 				 "Options:\n" \
 				 "	--Save -s     Save to output file.\n" \
 				 "		Values:\n" \
@@ -35,7 +35,7 @@
 				 "		Values: Source file name.\n" \
 				 "	--Output -o   Show the output file name.\n" \
 				 "		Values: Output file name\n" \
-				 "Useage: seal [information].\n" \
+				 "Useage: lc [information].\n" \
 				 "Options:\n" \
 				 "	--Help -h     Print this message and exit.\n" \
 				 "	--Version -v  Print version and exit.\n"

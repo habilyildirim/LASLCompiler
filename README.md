@@ -1,2 +1,2 @@
-# seal-language-compiler
-Seal language compiler.
+# LASLCompiler
+Low Abstraction System Language Compiler.

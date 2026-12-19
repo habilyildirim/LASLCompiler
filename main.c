@@ -1,6 +1,6 @@
 /*
 
-	Seal Compiler
+	LASL Compiler
 	Copyright (C) 2026 Habil Yıldırım
 
 	This program is free software: you can redistribute it and/or modify
@@ -28,7 +28,7 @@
 #include "test.c"
 #include "diagnostic.h"
 
-#define VERSION "Seal Version - Under\n"
+#define VERSION "LASL Version - Under\n"
 arg_flags arg_flagref;
 
 void parse_arg(uint argc, char** argv, char* *source, char* *output_name)

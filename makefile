@@ -3,7 +3,7 @@ CC = gcc
 SRC = main.c common.c preprocessor/preprocessor.c diagnostic.c lexer.c parser.c semantic.c ir.c codegen.c
 OBJDIR = build
 OBJ = $(addprefix $(OBJDIR)/,$(SRC:.c=.o))
-TARGET = bin/seal
+TARGET = bin/lc
 
 $(TARGET): $(OBJ)
 	$(CC) $(OBJ) -o $@
@@ -17,14 +17,14 @@ install: $(TARGET)
 test:
 	./$(TARGET) --Save all --Compile $(F)
 
-clean_all: clean clean_test cleanobj
+clear_all: clean clean_test cleanobj
 
-clean:
+clear:
 	rm $(TARGET)
 	rm $(OBJ)
 
 clean_test:
-	rm -f *.ll *.s *.o sealir.sir a *.out test/test.c
+	rm -f *.ll *.s *.o laslir.sir a *.out test/test.c
 
 cleanobj:
 	rm $(OBJ)

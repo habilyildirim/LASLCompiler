@@ -594,7 +594,7 @@ char* use_array(array ary)
 void ir_main()
 {
 	ir = malloc(sizeof(IR) * 512);
-	ir_source = fopen("sealir.sir", "wr");
+	ir_source = fopen("laslir.sir", "wr");
 
 	bool return_key = 1;
 	for (uint i = 0; i < ast_counter; i++)
