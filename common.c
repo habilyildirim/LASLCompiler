@@ -1,24 +1,60 @@
 #include "common.h"
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdarg.h>
 
-int read_f(const char *fname)
+int sasprintf(char** pointer, const char* format, ...)
 {
-    FILE *file;
+    va_list args;
+    va_start(args, format);
+    int result = vasprintf(pointer, format, args);
+    va_end(args);
 
-    if ((file = fopen(fname, "r")))
+    if (result == -1) 
     {
-        fclose(file);
-        return 0;
+    	perror("memory(asprintf) error!");
+    	exit(EXIT_FAILURE);
     }
 
-    return -1;
+    return result;
+}
+
+void* srealloc(void* pointer, uint size)
+{
+    if (size == 0)
+    {
+    	perror("memory(realloc) size error!");
+    	exit(EXIT_FAILURE);
+    }
+    
+    void* tmp = realloc(pointer, size);
+
+    if (tmp == NULL)
+    {
+    	perror("memory(realloc) error!");
+    	exit(EXIT_FAILURE);
+    }
+
+    return tmp;
+}
+
+void* smalloc(uint size)
+{
+	void* tmp = malloc(size);
+
+	if (tmp == NULL)
+	{
+		perror("memory(malloc) error!");
+		exit(EXIT_FAILURE);
+	}
+
+	return tmp;
 }
 
 void ar_at(_ar *ary, char* data, int index, _arsize *arsize)
 {
 	(*arsize)++;
-	*ary = realloc(*ary, sizeof(char*) * (*arsize));
+	(*ary) = srealloc((*ary), sizeof(char*) * (*arsize));
 	(*ary)[index] = data;
 }
 
@@ -40,27 +76,37 @@ void clear_buffer(char *buffer, uint *buffer_counter)
 	(*buffer_counter) = 0;
 }
 
-char* open_buffer(const char* source, uint *buffersize)
+char* open_buffer(const char* file_name, uint* file_size)
 {
-	FILE* buffer_source;
+    FILE* file = fopen(file_name, "rb");
 
-	if(!(buffer_source = fopen(source, "rb")))
-		return NULL;
+    if (file == NULL)
+    {
+    	printf("%s:", file_name);
+    	perror("fopen error!");
+    	exit(EXIT_FAILURE);
+    }
 
-	if(fseek(buffer_source, 0, SEEK_END) != 0)
+	fseek(file, 0, SEEK_END);
+	(*file_size) = ftell(file);
+	rewind(file);
+
+	char* lines = smalloc((*file_size) + 1);
+
+	if (lines == NULL)
 	{
-		fclose(buffer_source);
-		return NULL;
+		printf("%s:", file_name);
+		perror("memory(malloc) error!");
+		fclose(file);
+		exit(EXIT_FAILURE);
 	}
 
-	ulong buffer_size = ftell(buffer_source);
-	rewind(buffer_source);
-	(*buffersize) = buffer_size;
-	char* buffer = (char*)malloc(buffer_size + 1);
-	fread(buffer, 1, buffer_size, buffer_source);
-	buffer[buffer_size] = '\0';
-	fclose(buffer_source);
-	return buffer;
+	long fread_size = fread(lines, 1, (*file_size), file);
+	lines[fread_size] = '\0';
+	(*file_size) = fread_size;
+
+	fclose(file);
+	return lines;
 }
 
 bool _isbinary(char value)

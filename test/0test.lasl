@@ -4,7 +4,7 @@ function i32 level_3_multiplier(i32 val)
     return doubled;
 }
 
-INCLUDE "/home/user01/seal-language-compiler/test/test.sealmod"
+INCLUDE "/home/user01/Desktop/Projects/local/LASLCompiler/test/test.laslm"
 
 function i32 level_2_loop(i32 start, i32 target)
 {

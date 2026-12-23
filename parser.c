@@ -65,7 +65,7 @@ EXPR* parse_primary(uint *i)
 {
 	overflow_control(*i, WRONG_EXPRESSION);
     _token tok = tokens[*i];
-    EXPR* node = malloc(sizeof(EXPR));
+    EXPR* node = smalloc(sizeof(EXPR));
     memset(node, 0, sizeof(EXPR));
 
 	// Handle negative expression
@@ -73,7 +73,7 @@ EXPR* parse_primary(uint *i)
     {
         (*i)++;
         EXPR* operand = parse_primary(i);
-        EXPR* node = malloc(sizeof(EXPR));
+        EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
         node->type = NODE_UNARY;
         node->unary.op = strdup("-");
@@ -86,7 +86,7 @@ EXPR* parse_primary(uint *i)
     {
         (*i)++;
         EXPR* operand = parse_primary(i);
-        EXPR* node = malloc(sizeof(EXPR));
+        EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
         node->type = NODE_NOT;
         node->unary.op = strdup("!");
@@ -110,7 +110,7 @@ EXPR* parse_primary(uint *i)
 
         	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
         	{
-            	args = realloc(args, sizeof(EXPR*) * (arg_count + 1));
+            	args = srealloc(args, sizeof(EXPR*) * (arg_count + 1));
             	args[arg_count++] = parse_expression(i, 0);
 
            		if (tokens[*i].token_type != SYMBOL_COMMA)
@@ -122,7 +122,7 @@ EXPR* parse_primary(uint *i)
         		parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
         	(*i)++;
 
-        	EXPR* node = malloc(sizeof(EXPR));
+        	EXPR* node = smalloc(sizeof(EXPR));
         	memset(node, 0, sizeof(EXPR));
 
         	node->type = NODE_CALL;
@@ -142,7 +142,7 @@ EXPR* parse_primary(uint *i)
 
         	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_LBRACKET)
         	{
-            	dims = realloc(dims, sizeof(EXPR*) * (dim_count + 1));
+            	dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
             	dims[dim_count++] = parse_expression(i, 0);
 
            		if (tokens[*i].token_type != SYMBOL_COMMA)
@@ -155,7 +155,7 @@ EXPR* parse_primary(uint *i)
         		parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
         	(*i)++;
 
-        	EXPR* node = malloc(sizeof(EXPR));
+        	EXPR* node = smalloc(sizeof(EXPR));
         	memset(node, 0, sizeof(EXPR));
         	node->type = NODE_ARRAY;
         	node->array.name = strdup(tok.value);
@@ -202,7 +202,7 @@ EXPR* parse_expression(uint *i, int precedence)
         (*i)++;
         
         EXPR* right = parse_expression(i, op_prec + 1);
-        EXPR* bin = malloc(sizeof(EXPR));
+        EXPR* bin = smalloc(sizeof(EXPR));
         memset(bin, 0, sizeof(EXPR));
         bin->type = NODE_BINARY;
         bin->binary.left = left;
@@ -271,7 +271,7 @@ AST parse_macro(uint *i, uint c)
 	result.macro.name = tokens[*i].value;
 	(*i)++;
 
-	char* temp = malloc(strlen(tokens[*i].value) + 1);
+	char* temp = smalloc(strlen(tokens[*i].value) + 1);
 	if (tokens[*i].token_type == SYMBOL_DOLAR)
 	{
 		result.macro.value = NULL;
@@ -284,7 +284,7 @@ AST parse_macro(uint *i, uint c)
 	for (;tokens[*i].token_type != SYMBOL_DOLAR; (*i)++)
 	{
 		overflow_control(*i, MISSING_DOLLAR);
-		temp = realloc(temp, strlen(temp) + strlen(tokens[*i].value) + 1);
+		temp = srealloc(temp, strlen(temp) + strlen(tokens[*i].value) + 1);
 		strcat(temp, tokens[*i].value);
 	}
 
@@ -316,7 +316,7 @@ AST parse_var(uint *i, uint c)
 
 		for (;(*i) < tokens_counter; (*i)++)
 		{
-			dims = realloc(dims, sizeof(EXPR*) * (dim_count + 1));
+			dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
 			dims[dim_count++] = parse_expression(&(*i), 0);
 
 			if (tokens[*i].token_type != SYMBOL_COMMA)
@@ -346,7 +346,7 @@ AST parse_var(uint *i, uint c)
 		return result;
 	}
 
-	EXPR* null = malloc(32);
+	EXPR* null = smalloc(32);
 	null[0].type = NODE_INT_LITERAL;
 	null[0].literal = "0";
 	overflow_control(*i, MISSING_SEMICOLON);
@@ -390,7 +390,7 @@ AST parse_call(uint *i, uint c)
 	
 	for (uint j = 0; j < inner_ast->call.argc; j++)
 	{
-		result.call.args = realloc(result.call.args, sizeof(EXPR*) * (j + 1));
+		result.call.args = srealloc(result.call.args, sizeof(EXPR*) * (j + 1));
 		result.call.args[j] = inner_ast->call.args[j];
 	}
 
@@ -507,7 +507,7 @@ AST parse_function(uint *i, uint c)
 
 		if (tokens[*i].token_group == DTYPE)
 		{	
-			result.function.args = realloc(result.function.args, 
+			result.function.args = srealloc(result.function.args, 
 				sizeof(*result.function.args) * (argc + 1));
 			result.function.args[argc].type = tokens[*i].value;
 			(*i)++;
@@ -543,13 +543,13 @@ AST parse_function(uint *i, uint c)
         ast[ast_counter].scpline = scope_line; \
         ast[ast_counter].scpcolumn = scope_column; \
         ast_counter++; \
-        ast = realloc(ast, sizeof(AST) * ast_counter * 2); \
+        ast = srealloc(ast, sizeof(AST) * ast_counter * 2); \
     } while(0)
 
 void parser_main()
 {
-	ast = malloc(sizeof(AST) * 2);
-	scope = malloc(255);
+	ast = smalloc(sizeof(AST) * 2);
+	scope = smalloc(255);
 	strcpy(scope, "global");
 
 	for (uint i = 0; i < tokens_counter; i++)
@@ -575,7 +575,7 @@ void parser_main()
 			ast[ast_counter].scpline = scope_line;
 			ast[ast_counter].scpcolumn = scope_column;
 			ast_counter++;
-			ast = realloc(ast, sizeof(AST) * ast_counter * 2);
+			ast = srealloc(ast, sizeof(AST) * ast_counter * 2);
 			continue;
 		}
 
@@ -601,7 +601,7 @@ void parser_main()
 				i+=2;
 				while (i < tokens_counter && tokens[i].token_type != SYMBOL_LBRACKET)
 				{
-            		dims = realloc(dims, sizeof(EXPR*) * (dim_count + 1));
+            		dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
             		dims[dim_count++] = parse_expression(&i, 0);
 
            			if (tokens[i].token_type != SYMBOL_COMMA)

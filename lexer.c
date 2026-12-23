@@ -177,15 +177,8 @@ void emit_token(const _token_type tt, _token_group tg, const char* value, const 
 {
 	if (strlen(value) > 255)
 		lexer_error(line_counter, column_counter, IDENTIFIER_OVERFLOW);
-	void *tmp_tokensr = realloc(tokens, sizeof(_token) * (tokens_counter + 1));
 
-	if (tmp_tokensr == NULL)
-	{
-		fprintf(stderr, "Lexer realloc error");
-		exit(1);
-	}
-
-	tokens = tmp_tokensr;
+	tokens = srealloc(tokens, sizeof(_token) * (tokens_counter + 1));
 
 	if (tg == KEYWORD || tg == DTYPE)
 		column_counter--;
@@ -217,7 +210,7 @@ char* convert_decimal(char* value)
         decimal = strtol(value + 2, NULL, 2);
 
     int result_len = snprintf(NULL, 0, "%ld", decimal);
-    char* result = (char*)malloc(result_len + 1);
+    char* result = smalloc(result_len + 1);
     snprintf(result, result_len + 1, "%ld", decimal);
     return result;
 }
@@ -333,16 +326,7 @@ void lexemebuffer_rcontrol()
     if (lexeme_buffer_counter + 2 > lexeme_buffer_size)
     {
         lexeme_buffer_size *= 2;
-        char* tmp = realloc(lexeme_buffer, lexeme_buffer_size);
-        
-        if (!tmp) 
-        {
-            fprintf(stderr, "Lexer realloc error\n");
-            exit(1);
-        }
-
-        lexeme_buffer = tmp;
-        free(tmp);
+        lexeme_buffer = srealloc(lexeme_buffer, lexeme_buffer_size);
     }
 }
 
@@ -563,7 +547,7 @@ void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
 {
 	buffer = strdup(sourcefile_buffer);
 	buffersize = sf_counter;
-	lexeme_buffer = malloc(lexeme_buffer_size);
+	lexeme_buffer = smalloc(lexeme_buffer_size);
 	lexeme_buffer[0] = '\0';
 	diagnostic_srcfile = sourcefile_path;
 
@@ -572,7 +556,7 @@ void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
 		if (lexeme_buffer_counter + 1 >= lexeme_buffer_size)
 		{
 			lexeme_buffer_size *= 2;
-			lexeme_buffer = realloc(lexeme_buffer, lexeme_buffer_size);
+			lexeme_buffer = srealloc(lexeme_buffer, lexeme_buffer_size);
 		}
 
 		/*

@@ -21,11 +21,13 @@ arg_flags;
 
 extern arg_flags arg_flagref;
 
-int read_f(const char *fname);
+int sasprintf(char** pointer, const char* format, ...);
+void* srealloc(void* pointer, uint size);
+void* smalloc(uint size);
 void ar_at(_ar *ary, char* data, int index, _arsize *arsize);
 bool _isalnum(const char c);
 void clear_buffer(char *buffer, uint *buffer_counter);
-char* open_buffer(const char* source, uint *buffersize);
+char* open_buffer(const char* file_name, uint* file_size);
 bool _isbinary(char value);
 bool isbinop (const char* value);
 bool is_integer(const char* c);

@@ -29,11 +29,11 @@ void emit_ret(char* type, char* value)
 	char* val = NULL;
 
 	if (is_arg(value))
-		asprintf(&val, "%s__addr__", value);
+		sasprintf(&val, "%s__addr__", value);
 	else
 		val = value;
 
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_RET;
 	ir[ir_counter].ret.type = type;
 	ir[ir_counter].ret.value = val;
@@ -46,18 +46,18 @@ void emit_tmp_singleop(OP_TYPE optype, char* type, char* name, char* left, char*
 {
 	char* left_val = NULL;
 	if (left != NULL && is_arg(left))
-		asprintf(&left_val, "%s__addr__", left);
+		sasprintf(&left_val, "%s__addr__", left);
 	else
 		left_val = left;
 
 	char* right_val = NULL;
 
 	if (right != NULL && is_arg(right))
-		asprintf(&right_val, "%s__addr__", right);
+		sasprintf(&right_val, "%s__addr__", right);
 	else
 		right_val = right;
 
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_TMP;
 	ir[ir_counter].tmp.oper = oper;
 	ir[ir_counter].tmp.type = type;
@@ -79,14 +79,14 @@ void emit_tmp_singleop(OP_TYPE optype, char* type, char* name, char* left, char*
 
 void emit_call(char* tmp, char* callee, char* type, arg* args, uint argc)
 {
-	arg* args_val = malloc(sizeof(arg) * argc);
+	arg* args_val = smalloc(sizeof(arg) * argc);
 
 	for (uint i = 0; i < argc; i++)
 	{
 		if (is_arg(args[i].name))
 		{
 			char* arg_addr = NULL;
-			asprintf(&arg_addr, "%s__addr__", args[i].name);
+			sasprintf(&arg_addr, "%s__addr__", args[i].name);
 			args_val[i].name = arg_addr;
 			args_val[i].type = args[i].type;
 			continue;
@@ -96,7 +96,7 @@ void emit_call(char* tmp, char* callee, char* type, arg* args, uint argc)
 		args_val[i].type = args[i].type;
 	}
 
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_TMP;
 	ir[ir_counter].tmp.oper = "call";
 	ir[ir_counter].tmp.type = type;
@@ -119,7 +119,7 @@ void emit_call(char* tmp, char* callee, char* type, arg* args, uint argc)
 
 void emit_alloc(char* var_name, char* type, bool global_key, char* size)
 {
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_ALLOCATE;
 	ir[ir_counter].allocate.var_name = var_name;
 	ir[ir_counter].allocate.type = type;
@@ -135,7 +135,7 @@ void emit_alloc(char* var_name, char* type, bool global_key, char* size)
 
 void emit_label(char* label_name)
 {
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_LABEL;
 	ir[ir_counter].label.label_name = label_name;
 	ir[ir_counter].scope = general_scope;
@@ -146,11 +146,11 @@ void emit_jumper(char* condition, char* label)
 {
 	char* val = NULL;
 	if (is_arg(condition))
-		asprintf(&val, "%s__addr__", condition);
+		sasprintf(&val, "%s__addr__", condition);
 	else
 		val = condition;
 
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_JUMP;
 	ir[ir_counter].jump.condition = val;
 	ir[ir_counter].jump.label = label;
@@ -161,11 +161,11 @@ void emit_store(char* var_name, char* type, char* value, char* size, bool global
 {
 	char* val = NULL;
 	if (is_arg(var_name))
-		asprintf(&val, "%s__addr__", var_name);
+		sasprintf(&val, "%s__addr__", var_name);
 	else
 		val = var_name;
 		
-	ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 	ir[ir_counter].type = TYPE_STORE;
 	ir[ir_counter].store.var_name = val;
 	ir[ir_counter].store.type = type;
@@ -278,7 +278,7 @@ char* expr(EXPR* e)
 		case NODE_INT_LITERAL:
 		{
 			char* result_literal = NULL;
-			asprintf(&result_literal, "t%d", tmp_counter);
+			sasprintf(&result_literal, "t%d", tmp_counter);
 			fprintf(ir_source, "tmp t%d const", tmp_counter);
 
 			if (!isdigit(e->literal[0]))
@@ -326,7 +326,7 @@ char* expr(EXPR* e)
 			char* size = use_array(current);
 
 			char* result_identifier = NULL;
-			asprintf(&result_identifier, "t%d", tmp_counter);
+			sasprintf(&result_identifier, "t%d", tmp_counter);
 			char* type = get_vartype(e->array.name);
 
 			fprintf(ir_source, "tmp t%d load %s %s\n", 
@@ -340,7 +340,7 @@ char* expr(EXPR* e)
 		case NODE_IDENTIFIER:
 		{
 			char* result_identifier = NULL;
-			asprintf(&result_identifier, "t%d", tmp_counter);
+			sasprintf(&result_identifier, "t%d", tmp_counter);
 
 			// Parse CLI argument counter - CLI argc
 			if (strcmp(general_scope, "main") == 0 && 
@@ -379,11 +379,11 @@ char* expr(EXPR* e)
 
 			char* left = expr(e->binary.left);
 			if (left == NULL)
-				asprintf(&left, "t%d", tmp_counter - 1);
+				sasprintf(&left, "t%d", tmp_counter - 1);
 
 			char* right = expr(e->binary.right);
 			if (right == NULL)
-				asprintf(&right, "t%d", tmp_counter - 1);
+				sasprintf(&right, "t%d", tmp_counter - 1);
 
 			char* oper = NULL;
 			OP_TYPE _oper;
@@ -475,7 +475,7 @@ char* expr(EXPR* e)
 				lo_key = 1;
 			}
 
-			asprintf(&result_binary, "t%d", tmp_counter);
+			sasprintf(&result_binary, "t%d", tmp_counter);
 			fprintf(ir_source, "tmp %s t%d %s", type, tmp_counter, oper);
 			fprintf(ir_source, " %s", left);
 			fprintf(ir_source, " %s\n", right);
@@ -490,7 +490,7 @@ char* expr(EXPR* e)
 			char* unary_value = expr(e->unary.value);
 			char* result_unary = NULL;
 
-			asprintf(&result_unary, "t%d", tmp_counter);
+			sasprintf(&result_unary, "t%d", tmp_counter);
 			fprintf(ir_source, "tmp t%d neg %s\n", tmp_counter, unary_value);
 			emit_tmp_singleop(OP_NEG, ir[ir_counter - 1].tmp.type, result_unary, 
 				NULL, unary_value, NULL, NULL, 0, 0);
@@ -503,7 +503,7 @@ char* expr(EXPR* e)
 			char* not_value = expr(e->unary.value);
 			char* result_not = NULL;
 
-			asprintf(&result_not, "t%d", tmp_counter);
+			sasprintf(&result_not, "t%d", tmp_counter);
 			emit_tmp_singleop(OP_NOT, ir[ir_counter - 1].tmp.type, result_not,
 				not_value, NULL, NULL, NULL, 0, 0);
 			fprintf(ir_source, "tmp %s not %s %s\n", result_not, 
@@ -516,7 +516,7 @@ char* expr(EXPR* e)
 		case NODE_CALL:
 		{
 			char* result_call = NULL;
-			arg* args = malloc(sizeof(arg) * e->call.argc);
+			arg* args = smalloc(sizeof(arg) * e->call.argc);
 			char* type = get_functype(e->call.callee);
 
 			for (uint i = 0; i < e->call.argc; i++)
@@ -531,7 +531,7 @@ char* expr(EXPR* e)
 				fprintf(ir_source, " %s:%s", args[i].name, args[i].type);
 			fprintf(ir_source, ")\n");
 
-			asprintf(&result_call, "t%d", tmp_counter);
+			sasprintf(&result_call, "t%d", tmp_counter);
 			emit_call(result_call, e->call.callee, type, args, e->call.argc);
 			tmp_counter++;
 			return result_call;
@@ -556,12 +556,12 @@ char* use_array(array ary)
 
 		char* dim_value = NULL;
 		char* tdim = NULL;
-		asprintf(&tdim, "t%d", tmp_counter);
+		sasprintf(&tdim, "t%d", tmp_counter);
 		tmp_counter++;
 
 		if (c == 0)
 		{
-			asprintf(&dim_value, "t%s_%d", ary.name, index_counter);
+			sasprintf(&dim_value, "t%s_%d", ary.name, index_counter);
 			index_counter++;
 			emit_tmp_singleop(OP_MUL, "i64", tdim,
 				dim_value, current, NULL, "mul", 0, 0);
@@ -577,9 +577,9 @@ char* use_array(array ary)
 				return size;
 			}
 
-			asprintf(&dim_value, "t%s_%d", ary.name, index_counter);
+			sasprintf(&dim_value, "t%s_%d", ary.name, index_counter);
 			index_counter++;
-			asprintf(&tdim, "t%d", tmp_counter);
+			sasprintf(&tdim, "t%d", tmp_counter);
 			tmp_counter++;
 			emit_tmp_singleop(OP_MUL, "i64", tdim, ir[ir_counter - 1].tmp.name, 
 				dim_value, NULL, "mul", 0, 0);
@@ -593,7 +593,7 @@ char* use_array(array ary)
 
 void ir_main()
 {
-	ir = malloc(sizeof(IR) * 512);
+	ir = smalloc(sizeof(IR) * 512);
 	ir_source = fopen("laslir.sir", "wr");
 
 	bool return_key = 1;
@@ -609,25 +609,25 @@ void ir_main()
 				fprintf(ir_source, "func %s:%s ", ast[i].function.type,
 					ast[i].function.name);
 
-				ir = realloc(ir, sizeof(IR) * (ir_counter + 1));
+				ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
 				ir[ir_counter].type = TYPE_FUNC;
 				ir[ir_counter].func.type = ast[i].function.type;
 				ir[ir_counter].func.name = ast[i].function.name;
 				ir[ir_counter].func.argc = ast[i].function.argc;
 
 				if (ir[ir_counter].func.argc > 0)
-					ir[ir_counter].func.args = malloc(sizeof(arg) * ast[i].function.argc);
+					ir[ir_counter].func.args = smalloc(sizeof(arg) * ast[i].function.argc);
 
 				IR arg_addr;
 				memset(&arg_addr, 0, sizeof(IR));
-				arg_addr.func.args = malloc(sizeof(arg) * ast[i].function.argc);
+				arg_addr.func.args = smalloc(sizeof(arg) * ast[i].function.argc);
 				uint l = 0;
 				for (;l < ast[i].function.argc; l++)
 				{
 					fprintf(ir_source, " %s:%s", ast[i].function.args[l].name,
 						ast[i].function.args[l].type);
 					char* arg = NULL;
-					asprintf(&arg, "%s__addr__", ast[i].function.args[l].name);
+					sasprintf(&arg, "%s__addr__", ast[i].function.args[l].name);
 
 					arg_addr.func.args[l].type = ast[i].function.args[l].type;
 					arg_addr.func.args[l].name = arg;
@@ -666,7 +666,7 @@ void ir_main()
 			case CALL:
 			{
 				char* result_call = NULL;
-				arg* args = malloc(sizeof(arg) * ast[i].call.argc);
+				arg* args = smalloc(sizeof(arg) * ast[i].call.argc);
 				char* type = get_functype(ast[i].call.callee);
 
 				for (uint i = 0; i < ast[i].call.argc; i++)
@@ -681,7 +681,7 @@ void ir_main()
 					fprintf(ir_source, " %s:%s", args[i].name, args[i].type);
 				fprintf(ir_source, ")\n");
 
-				asprintf(&result_call, "t%d", tmp_counter);
+				sasprintf(&result_call, "t%d", tmp_counter);
 				emit_call(result_call, ast[i].call.callee, type, args, ast[i].call.argc);
 				tmp_counter++;
 				break;
@@ -712,7 +712,7 @@ void ir_main()
 					char* current = expr(ast[i].var.dims[c]);
 
 					char* dim_value = NULL;
-					asprintf(&dim_value, "t%s_%d", ast[i].var.name, c);
+					sasprintf(&dim_value, "t%s_%d", ast[i].var.name, c);
 					emit_tmp_singleop(OP_CONST, ast[i].var.type, dim_value,
 						current, NULL, NULL, NULL, 0, 0);
 
@@ -723,7 +723,7 @@ void ir_main()
 					}
 
 					char* tdim = NULL;
-					asprintf(&tdim, "t%d", tmp_counter);
+					sasprintf(&tdim, "t%d", tmp_counter);
 					tmp_counter++;
 
 					// ast[i].var.type

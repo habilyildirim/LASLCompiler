@@ -57,9 +57,9 @@ uint rf_counter = 0;
 
 char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
 {
-    char* for_top = malloc(128);
+    char* for_top = smalloc(128);
     uint c = 0;
-    char* for_middle = malloc((*part).middlebuffer_size);
+    char* for_middle = smalloc((*part).middlebuffer_size);
     uint d = 0;
     i++;
 
@@ -68,7 +68,7 @@ char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
         if (rf[i] == ' ')
         {
             if ((c + 1) % 128 == 0) 
-            	for_top = realloc(for_top, (c + 1) * 2);
+            	for_top = srealloc(for_top, (c + 1) * 2);
 
             for_top[c] = rf[i];
             c++;
@@ -86,8 +86,8 @@ char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
     {
         if ((c + 1) % 128 == 0)
         {
-        	for_top = realloc(for_top, (c + 1) * 2);
-        	for_middle = realloc(for_middle, (c + 1) * 2);
+        	for_top = srealloc(for_top, (c + 1) * 2);
+        	for_middle = srealloc(for_middle, (c + 1) * 2);
         }
 
         for_top[c] = rf[i];
@@ -96,8 +96,7 @@ char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
         if (d + 1 >= (*part).middlebuffer_size)
         {
             (*part).middlebuffer_size *= 2;
-            char* tmp = realloc(for_middle, (*part).middlebuffer_size);
-            for_middle = tmp;
+            for_middle = srealloc(for_middle, (*part).middlebuffer_size);
         }
 
         for_middle[d] = rf[i];
@@ -132,8 +131,7 @@ void sync_top(char* synced, uint *i, incpart* part)
         if (*i + 1 >= (*part).topbuffer_size)
         {
             (*part).topbuffer_size *= 2;
-            char* tmp = realloc((*part).top, (*part).topbuffer_size);
-            (*part).top = tmp;
+            (*part).top = srealloc((*part).top, (*part).topbuffer_size);
         }
 
         (*part).top[*i] = synced[c];
@@ -143,7 +141,7 @@ void sync_top(char* synced, uint *i, incpart* part)
     if (*i + 2 >= (*part).topbuffer_size)
     {
         (*part).topbuffer_size *= 2;
-        (*part).top = realloc((*part).top, (*part).topbuffer_size);
+        (*part).top = srealloc((*part).top, (*part).topbuffer_size);
     }
 
     (*part).top[*i] = '\n';
@@ -159,8 +157,7 @@ void get_bottom(char* rf, uint start, uint stop, incpart* part)
         if (l + 1 >= (*part).bottombuffer_size)
         {
             (*part).bottombuffer_size *= 2;
-            char* tmp = realloc((*part).bottom, (*part).bottombuffer_size);
-            (*part).bottom = tmp;
+            (*part).bottom = srealloc((*part).bottom, (*part).bottombuffer_size);
         }
 
         (*part).bottom[l] = rf[c];
@@ -178,8 +175,8 @@ void clear_posstrg(incpart* part)
     (*part).middlebuffer_size = 128;
     (*part).bottombuffer_size = 128;
 
-    (*part).middle = malloc((*part).middlebuffer_size);
-    (*part).bottom = malloc((*part).bottombuffer_size);
+    (*part).middle = smalloc((*part).middlebuffer_size);
+    (*part).bottom = smalloc((*part).bottombuffer_size);
 }
 
 
@@ -220,20 +217,19 @@ void pass_scan(char chr, char* str)
 void analyzer(char* converted, incpart* part)
 {
 	root_file = open_buffer(converted, &rf_counter);
-	char* prep_buffer = malloc(128);
+	char* prep_buffer = smalloc(128);
 	uint pb_size = 0;
 
-	(*part).top = malloc((*part).topbuffer_size);
-	(*part).middle = malloc((*part).middlebuffer_size);
-	(*part).bottom = malloc((*part).bottombuffer_size);
+	(*part).top = smalloc((*part).topbuffer_size);
+	(*part).middle = smalloc((*part).middlebuffer_size);
+	(*part).bottom = smalloc((*part).bottombuffer_size);
 
 	for (uint i = 0; i < rf_counter; i++)
 	{
 	    if (i + 1 >= (*part).topbuffer_size)
 	    {
 	        (*part).topbuffer_size *= 2;
-	        char* tmp = realloc((*part).top, (*part).topbuffer_size);
-	        (*part).top = tmp;
+	        (*part).top = srealloc((*part).top, (*part).topbuffer_size);
 	    }
 	    (*part).top[i] = root_file[i];
 
@@ -266,7 +262,7 @@ void analyzer(char* converted, incpart* part)
 	        get_bottom(root_file, i, rf_counter, &(*part));
 	        char* tmp_root = strdup((*part).top);
 	        size_t new_size = strlen(tmp_root) + strlen((*part).middle) + strlen((*part).bottom) + 1;
-	        char* resized = realloc(tmp_root, new_size);
+	        char* resized = srealloc(tmp_root, new_size);
 	        tmp_root = resized;
 	        strcat(tmp_root, (*part).middle);
 	        strcat(tmp_root, (*part).bottom);
@@ -290,15 +286,15 @@ void diagnostic_marker(char* rf_path, incpart* part)
 {
 	uint dpb_size = 128;
 	uint dpb_counter = 0;
-	char* dp_buffer = malloc(dpb_size * sizeof(char));
+	char* dp_buffer = smalloc(dpb_size * sizeof(char));
 
 	uint layer_size = 128;
 	uint layer_point = 0;
-	dpfile_layer* layer = malloc(layer_size * sizeof(dpfile_layer));
+	dpfile_layer* layer = smalloc(layer_size * sizeof(dpfile_layer));
 
 	layer[layer_point].file_name = rf_path;
 	layer[layer_point].line = 1;
-	diagnostic_mark = malloc(1);
+	diagnostic_mark = smalloc(1);
 	diagnostic_mark[0] = '\0';
 
 	for (uint i = 0; root_file[i] != '\0'; i++)
@@ -306,14 +302,13 @@ void diagnostic_marker(char* rf_path, incpart* part)
 	    if (dpb_counter + 1 >= dpb_size)
 	    {
 	        dpb_size *= 2;
-	        char* tmp = realloc(dp_buffer, dpb_size);
-	        dp_buffer = tmp;
+	        dp_buffer = srealloc(dp_buffer, dpb_size);
 	    }
 
 	    if (layer_point + 1 >= layer_size)
 	    {
 	        layer_size *= 2;
-	        layer = realloc(layer, layer_size * sizeof(dpfile_layer));
+	        layer = srealloc(layer, layer_size * sizeof(dpfile_layer));
 	    }
 
 		if (root_file[i] == '@')
@@ -336,8 +331,8 @@ void diagnostic_marker(char* rf_path, incpart* part)
 			while (*layer[layer_point].file_name == ' ' || *layer[layer_point].file_name == '\n')
 				layer[layer_point].file_name++;
 
-			asprintf(&dm_tmpline, "%s:%d\n", layer[layer_point].file_name, layer[layer_point].line); 
-			diagnostic_mark = realloc(diagnostic_mark, strlen(diagnostic_mark) + strlen(dm_tmpline) + 1); 
+			sasprintf(&dm_tmpline, "%s:%d\n", layer[layer_point].file_name, layer[layer_point].line); 
+			diagnostic_mark = srealloc(diagnostic_mark, strlen(diagnostic_mark) + strlen(dm_tmpline) + 1); 
 			strcat(diagnostic_mark, dm_tmpline);
 
 			layer[layer_point].line++;

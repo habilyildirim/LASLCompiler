@@ -452,13 +452,13 @@ void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.type = type;
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = 0;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					case OP_LOAD:
 						char* ptr = NULL;
 						if (ir[i].tmp.size != NULL)
 						{
-							asprintf(&ptr, "ptr%d", ptr_counter);
+							sasprintf(&ptr, "ptr%d", ptr_counter);
 							ptr_counter++;
 							fprintf(llvm, "%%%s = getelementptr %s, %s* %%%s, %s %%%s\n",
 								ptr, ir[i].tmp.type,
@@ -482,7 +482,7 @@ void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.type = ir[i].tmp.type;
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = 0;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					case OP_NOT:
 						if (get_tmplokey(ir[i].tmp.left))
@@ -503,7 +503,7 @@ void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.type = "i1";
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = 1;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					case OP_NEG:
 						if (get_tmplokey(ir[i].tmp.right))
@@ -525,7 +525,7 @@ void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = 0;
 						tmp_buffer[tmpbuffer_counter].tmp.name = ir[i].tmp.name;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					case OP_CALL:
 						typedef struct
@@ -537,7 +537,7 @@ void parse_ir()
 
 						for (uint c = 0; c < ir[i].tmp.argc; c++)
 						{
-							call_arg = realloc(call_arg, sizeof(call_args) * (c + 1));
+							call_arg = srealloc(call_arg, sizeof(call_args) * (c + 1));
 							uint current_order = get_torder(ir[i].tmp.args[c].type);							
 							char* value_type = get_tmptype(ir[i].tmp.args[c].name);
 							uint value_order = get_torder(value_type);
@@ -547,7 +547,7 @@ void parse_ir()
 							{
 								fprintf(llvm, "%%__callcast__%d = zext %s %%%s to %s\n", callcast_counter, value_type, 
 									ir[i].tmp.args[c].name, ir[i].tmp.args[c].type);	
-								asprintf(&callcast, "__callcast__%d", callcast_counter);
+								sasprintf(&callcast, "__callcast__%d", callcast_counter);
 								call_arg[c].arg_value = callcast;
 								callcast_counter++;
 								continue;
@@ -557,7 +557,7 @@ void parse_ir()
 							{
 								fprintf(llvm, "%%__callcast__%d = trunc %s %%%s to %s\n", callcast_counter, value_type, 
 									ir[i].tmp.args[c].name, ir[i].tmp.args[c].type);
-								asprintf(&callcast, "__callcast__%d", callcast_counter);
+								sasprintf(&callcast, "__callcast__%d", callcast_counter);
 								call_arg[c].arg_value = callcast;
 								callcast_counter++;
 								continue;
@@ -583,7 +583,7 @@ void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.type = ir[i].tmp.type;
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = ir[i].tmp.lo_key;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					default:
 						// Binary Handle
@@ -621,7 +621,7 @@ void parse_ir()
 							
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = ir[i].tmp.lo_key;
 						tmpbuffer_counter++;
-						tmp_buffer = realloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
 						break;
 					}
 
@@ -659,7 +659,7 @@ void parse_ir()
 
 				if (ir[i].store.size != NULL)
 				{
-					asprintf(&ptr, "ptr%d", ptr_counter);
+					sasprintf(&ptr, "ptr%d", ptr_counter);
 					ptr_counter++;
 					fprintf(llvm, "%%%s = getelementptr %s, %s* %%%s, %s %%%s\n",
 						ptr, ir[i].store.type,
@@ -805,7 +805,7 @@ void codegen_main(char* out)
 		if (strlen(out) > 64)
 			printf("Output name length must be max 64\n");
 
-		char* llvmfile_name = malloc(64);
+		char* llvmfile_name = smalloc(64);
 		sprintf(llvmfile_name, "%s.ll", out);
 		llvm = fopen(llvmfile_name, "wr");
 	}

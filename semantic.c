@@ -1,6 +1,6 @@
 /*
 
-	Seal Compiler - Semantic Layer
+	LASL Compiler - Semantic Layer
 	Copyright (C) 2026 Habil Yıldırım
 
 	This program is free software: you can redistribute it and/or modify
@@ -229,9 +229,9 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 
 void semantic_main()
 {
-	var_buffer = malloc(sizeof(AST) * 2);
-	function_buffer = malloc(sizeof(AST) * 2);
-	label_buffer = malloc(sizeof(AST) * 2);
+	var_buffer = smalloc(sizeof(AST) * 2);
+	function_buffer = smalloc(sizeof(AST) * 2);
+	label_buffer = smalloc(sizeof(AST) * 2);
 	bool main_key = 0;
 
 	for (uint i = 0; i < ast_counter; i++)
@@ -267,7 +267,7 @@ void semantic_main()
 
 				label_buffer[label_counter] = ast[i];
 				label_counter++;
-				label_buffer = realloc(label_buffer, sizeof(AST) * label_counter * 2);
+				label_buffer = srealloc(label_buffer, sizeof(AST) * label_counter * 2);
 				break;
 			case JUMPER:
 				if (strcmp(ast[i].scope, "global") == 0)
@@ -313,7 +313,7 @@ void semantic_main()
 
 				var_buffer[var_counter] = ast[i];
 				var_counter++;
-				var_buffer = realloc(var_buffer, sizeof(AST) * var_counter * 2);
+				var_buffer = srealloc(var_buffer, sizeof(AST) * var_counter * 2);
 				break;
 			case FUNCTION:
 				if (definiton_control("function", ast[i]) > -1)
@@ -342,12 +342,12 @@ void semantic_main()
 
 					var_buffer[var_counter] = function_ref;
 					var_counter++;
-					var_buffer = realloc(var_buffer, sizeof(AST) * var_counter * 2);
+					var_buffer = srealloc(var_buffer, sizeof(AST) * var_counter * 2);
 				}
 
 				function_buffer[function_counter] = ast[i];
 				function_counter++;
-				function_buffer = realloc(function_buffer, sizeof(AST) * function_counter * 2);
+				function_buffer = srealloc(function_buffer, sizeof(AST) * function_counter * 2);
 				break;
 			case RETURN:
 				if (strcmp(ast[i].scope, "global") == 0)
