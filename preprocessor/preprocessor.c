@@ -55,70 +55,85 @@ incpart;
 char* root_file;
 uint rf_counter = 0;
 
-char* include_handler(char* rf, uint rf_counter, uint i, incpart* part)
+int include_path(char* rf, uint rf_counter, uint i, incpart* part, bool called_diagmarker)
 {
-    char* for_top = smalloc(128);
-    uint c = 0;
-    char* for_middle = smalloc((*part).middlebuffer_size);
-    uint d = 0;
-    i++;
+	uint fm_size = 128;
+	char* for_middle = smalloc(fm_size);
+	i++;
 
-    for (;i < rf_counter && rf[i] != '"'; i++)
-    {
-        if (rf[i] == ' ')
-        {
-            if ((c + 1) % 128 == 0) 
-            	for_top = srealloc(for_top, (c + 1) * 2);
+	for (;i < rf_counter && rf[i] != '"'; i++)
+	{
+		if (rf[i] != ' ')
+		{
+			free(for_middle);
+			return -1;
+		}
+	}
 
-            for_top[c] = rf[i];
-            c++;
-            continue;
-        }
+	if (i >= rf_counter)
+	{
+		free(for_middle);
+		return -1;
+	}
 
-        return NULL;
-    }
+	i++;
+	uint d = 0;
 
-    for_top[c] = rf[i];
-	c++;
-    i++;
+	for (;i < rf_counter && rf[i] != '"'; i++)
+	{
+		if (d + 1 >= fm_size)
+		{
+			fm_size *= 2;
+			for_middle = srealloc(for_middle, fm_size);
+		}
 
-    for (;i < rf_counter && rf[i] != '"'; i++)
-    {
-        if ((c + 1) % 128 == 0)
-        {
-        	for_top = srealloc(for_top, (c + 1) * 2);
-        	for_middle = srealloc(for_middle, (c + 1) * 2);
-        }
+		for_middle[d] = rf[i];
+		d++;
+	}
 
-        for_top[c] = rf[i];
-		c++;
+	if (i >= rf_counter)
+	{
+		free(for_middle);
+		return -1;
+	}
 
-        if (d + 1 >= (*part).middlebuffer_size)
-        {
-            (*part).middlebuffer_size *= 2;
-            for_middle = srealloc(for_middle, (*part).middlebuffer_size);
-        }
-
-        for_middle[d] = rf[i];
-        d++;
-    }
-    
-    for_top[c] = rf[i];
-    c++;
-    for_top[c] = '\0';
 	for_middle[d] = '\0';
-    (*part).middle = open_buffer(for_middle, &(*part).incfile_size); 
 
-	if ((*part).middle == NULL) 
-		return NULL;
+	if (!called_diagmarker)
+	{
+		(*part).middle = open_buffer(for_middle, &(*part).incfile_size);
 
-	if ((*part).middle[strlen((*part).middle) - 2] != '@')
-		prep_error(for_middle, 0, 0, END_SYMBOL);
+		if (strlen((*part).middle) < 2 || 
+			(*part).middle[strlen((*part).middle) - 2] != '@')
+			prep_error(for_middle, 0, 0, END_SYMBOL);
+	}
 
-    return for_top;
+	free(for_middle);
+	return i;
 }
 
-void sync_top(char* synced, uint *i, incpart* part)
+char* include_handler(char* rf, uint rf_counter, uint i, incpart* part, bool called_diagmarker)
+{
+	int end = include_path(rf, rf_counter, i, part, called_diagmarker);
+
+	if (end < 0)
+		return NULL;
+
+	uint start = i + 1;
+	uint ft_size = 128;
+	uint length = end - start + 1;
+
+	while (length + 1 > ft_size)
+		ft_size *= 2;
+
+	char* for_top = smalloc(ft_size);
+	memcpy(for_top, &rf[start], length);
+	for_top[length] = '\0';
+
+	return for_top;
+}
+
+void sync_top(char* synced, uint* i, incpart* part)
 {
 	/*
 		add remaining chars to top 
@@ -179,45 +194,77 @@ void clear_posstrg(incpart* part)
     (*part).bottom = smalloc((*part).bottombuffer_size);
 }
 
-
-uint8_t delimiter_key = 0;
-uint8_t commentline_key = 0;
-uint8_t blockcomment_key = 0;
-
-void pass_scan(char chr, char* str)
+typedef struct
 {
-	if ( (commentline_key == 0 && delimiter_key == 0) && chr == '"')
-	{
-		delimiter_key = 1;
-		return;
-	}
-	if (delimiter_key == 1 && chr == '"')
-		delimiter_key = 0;
+	bool delimiter_key;
+	bool commentline_key;
+	bool blockcomment_key;
 
-	if ( (delimiter_key == 0 && commentline_key == 0) && chr == '~')
-	{
-		commentline_key = 1;
-		return;
-	}
-	if (commentline_key == 1 && chr == '\n')
-		commentline_key = 0;
+	uint escape_count;
+} 
+_key;
 
-	if ((delimiter_key == 0 && commentline_key == 0) && strcmp(str, "/~") == 0)
-	{
-		if (blockcomment_key == 0)
-		{
-			blockcomment_key = 1;
-			return;	
-		}
-	}
-	if (blockcomment_key == 1 && strcmp(str, "~/") == 0)
-		commentline_key = 0;
+void pass_scan(char chr, char prechr, _key* key)
+{
+    if ((*key).delimiter_key == 1)
+    {
+        if (chr == '\\')
+        {
+            (*key).escape_count++;
+            return;
+        }
+
+        if (chr == '"' && (*key).escape_count % 2 == 0)
+        {
+            (*key).delimiter_key = 0;
+            (*key).escape_count = 0;
+            return;
+        }
+
+        (*key).escape_count = 0;
+        return;
+    }
+
+    if ((*key).blockcomment_key == 1)
+    {
+        if (prechr == '~' && chr == '/')
+            (*key).blockcomment_key = 0;
+
+        return;
+    }
+
+    if ((*key).commentline_key == 1)
+    {
+        if (chr == '\n')
+            (*key).commentline_key = 0;
+
+        return;
+    }
+
+    if (chr == '"')
+    {
+        (*key).delimiter_key = 1;
+        (*key).escape_count = 0;
+        return;
+    }
+
+    if (prechr == '/' && chr == '~')
+    {
+        (*key).blockcomment_key = 1;
+        return;
+    }
+
+    if (chr == '~')
+    {
+        (*key).commentline_key = 1;
+        return;
+    }
 }
 
-void analyzer(char* converted, incpart* part)
+void analyzer(char* converted, incpart* part, _key *key)
 {
 	root_file = open_buffer(converted, &rf_counter);
-	char* prep_buffer = smalloc(128);
+	char* prep_buffer = smalloc(256);
 	uint pb_size = 0;
 
 	(*part).top = smalloc((*part).topbuffer_size);
@@ -233,19 +280,31 @@ void analyzer(char* converted, incpart* part)
 	    }
 	    (*part).top[i] = root_file[i];
 
-		pass_scan(root_file[i], prep_buffer);
-		if (delimiter_key == 1 || commentline_key == 1)
+		if (i > 0)
+			pass_scan(root_file[i], root_file[i - 1], key);
+		else
+			pass_scan(root_file[i], '\0', key);
+		
+		if (((*key).delimiter_key == 1 || 
+			(*key).commentline_key == 1) || 
+			(*key).blockcomment_key == 1)
 			continue;
 
-	    if (root_file[i] == ' ' || root_file[i] == '\n')
+	    if ((root_file[i] == ' ' || 
+	    	root_file[i] == '\n') || 
+	    	root_file[i] == '\t')
 	    {
 	        pb_size = 0;
 	        prep_buffer[0] = '\0';
 	        continue;
 	    }
 
-	    if (pb_size + 1 >= 128)
-	        continue;
+	    if (pb_size + 1 >= 256)
+	    /*
+	    	Break to let the lexer 
+	    	detect buffer overflow.
+	    */
+	    	break;
 
 	    prep_buffer[pb_size] = root_file[i];
 	    pb_size++;
@@ -253,25 +312,32 @@ void analyzer(char* converted, incpart* part)
 
 	    if (strcmp(prep_buffer, "INCLUDE") == 0)
 	    {
-	        char* result = include_handler(root_file, rf_counter, i, &(*part));
+			char* result = include_handler(root_file, rf_counter, i, part, 0);
 
-	        if (result == NULL)
-	        	return;
+			if (result == NULL)
+			{
+				free(prep_buffer);
+				return;
+			}
 
-	        sync_top(result, &i, &(*part));
-	        get_bottom(root_file, i, rf_counter, &(*part));
-	        char* tmp_root = strdup((*part).top);
-	        size_t new_size = strlen(tmp_root) + strlen((*part).middle) + strlen((*part).bottom) + 1;
-	        char* resized = srealloc(tmp_root, new_size);
-	        tmp_root = resized;
-	        strcat(tmp_root, (*part).middle);
-	        strcat(tmp_root, (*part).bottom);
-	        root_file = tmp_root;
-	        rf_counter = strlen(root_file);
-	        clear_posstrg(&(*part));
-	        pb_size = 0;
+			sync_top(result, &i, part);
+			get_bottom(root_file, i, rf_counter, part);	
+			uint new_size = strlen((*part).top) +
+			                  strlen((*part).middle) +
+			                  strlen((*part).bottom) + 1;
+
+			free(root_file);
+			root_file = srealloc(sstrdup((*part).top), new_size); 
+			strcat(root_file, (*part).middle);
+			strcat(root_file, (*part).bottom);
+			rf_counter = strlen(root_file);
+			free(result);
+			clear_posstrg(part);
+			pb_size = 0;
 	    }
 	}
+
+	free(prep_buffer);
 }
 
 typedef struct
@@ -282,7 +348,8 @@ typedef struct
 dpfile_layer;
 
 char* diagnostic_mark;
-void diagnostic_marker(char* rf_path, incpart* part)
+
+void diagnostic_marker(char* rf_path, incpart* part, _key* key)
 {
 	uint dpb_size = 128;
 	uint dpb_counter = 0;
@@ -292,32 +359,40 @@ void diagnostic_marker(char* rf_path, incpart* part)
 	uint layer_point = 0;
 	dpfile_layer* layer = smalloc(layer_size * sizeof(dpfile_layer));
 
+	(*key).delimiter_key = 0;
+	(*key).commentline_key = 0;
+	(*key).blockcomment_key = 0;
+	(*key).escape_count = 0;
+
 	layer[layer_point].file_name = rf_path;
 	layer[layer_point].line = 1;
+
 	diagnostic_mark = smalloc(1);
 	diagnostic_mark[0] = '\0';
 
 	for (uint i = 0; root_file[i] != '\0'; i++)
 	{
-	    if (dpb_counter + 1 >= dpb_size)
-	    {
-	        dpb_size *= 2;
-	        dp_buffer = srealloc(dp_buffer, dpb_size);
-	    }
+		if (dpb_counter + 1 >= dpb_size)
+		{
+			dpb_size *= 2;
+			dp_buffer = srealloc(dp_buffer, dpb_size);
+		}
 
-	    if (layer_point + 1 >= layer_size)
-	    {
-	        layer_size *= 2;
-	        layer = srealloc(layer, layer_size * sizeof(dpfile_layer));
-	    }
+		if (layer_point + 1 >= layer_size)
+		{
+			layer_size *= 2;
+			layer = srealloc(layer, layer_size * sizeof(dpfile_layer));
+		}
 
 		if (root_file[i] == '@')
 		{
 			if (layer_point == 0)
-	 		{
-				printf("%d", layer[layer_point].line);
-				prep_error(rf_path, layer[layer_point].line, dpb_counter, END_SYMBOL_WRONG);
+			{
+				prep_error(rf_path, layer[layer_point].line,
+				           dpb_counter, END_SYMBOL_WRONG);
 			}
+
+			free(layer[layer_point].file_name);
 			layer_point--;
 
 			if (layer_point == 0)
@@ -327,46 +402,80 @@ void diagnostic_marker(char* rf_path, incpart* part)
 		if (root_file[i] == '\n')
 		{
 			char* dm_tmpline = NULL;
+			char* filename = layer[layer_point].file_name;
 
-			while (*layer[layer_point].file_name == ' ' || *layer[layer_point].file_name == '\n')
-				layer[layer_point].file_name++;
+			while (*filename == ' ' || *filename == '\n')
+				filename++;
 
-			sasprintf(&dm_tmpline, "%s:%d\n", layer[layer_point].file_name, layer[layer_point].line); 
-			diagnostic_mark = srealloc(diagnostic_mark, strlen(diagnostic_mark) + strlen(dm_tmpline) + 1); 
+			sasprintf(&dm_tmpline, "%s:%u\n",
+			          filename, layer[layer_point].line);
+
+			diagnostic_mark = srealloc(diagnostic_mark,
+				strlen(diagnostic_mark) + strlen(dm_tmpline) + 1);
+
 			strcat(diagnostic_mark, dm_tmpline);
-
 			layer[layer_point].line++;
+			free(dm_tmpline);
 		}
 
-		pass_scan(root_file[i], dp_buffer);
-		if (delimiter_key == 1 || commentline_key == 1)
+		if (i > 0)
+			pass_scan(root_file[i], root_file[i - 1], key);
+		else
+			pass_scan(root_file[i], '\0', key);
+
+		if ((*key).delimiter_key ||
+		    (*key).commentline_key ||
+		    (*key).blockcomment_key)
 			continue;
 
-	    if (root_file[i] == ' ' || root_file[i] == '\n')
-	    {
-	        dpb_counter = 0;
-	        dp_buffer[0] = '\0';
-	        continue;
-	    }
+		if (root_file[i] == ' ' || root_file[i] == '\n')
+		{
+			dpb_counter = 0;
+			dp_buffer[0] = '\0';
+			continue;
+		}
 
 		dp_buffer[dpb_counter] = root_file[i];
-	    dpb_counter++;
-	    dp_buffer[dpb_counter] = '\0';
+		dpb_counter++;
+		dp_buffer[dpb_counter] = '\0';
+
+		if (root_file[i] == ' ' ||
+		    root_file[i] == '\n' ||
+		    root_file[i] == '\t')
+		{
+			dpb_counter = 0;
+			dp_buffer[0] = '\0';
+			continue;
+		}
 
 		if (strcmp(dp_buffer, "INCLUDE") == 0)
-	    {
-	    	char* result = include_handler(root_file, rf_counter, i, &(*part));
-			if (result == NULL)
-				return;
+		{
+			char* result = include_handler(root_file, rf_counter, i, part, 1);
 
-	    	layer_point++;
-	    	layer[layer_point].file_name = result;
-	    	layer[layer_point].line = 1;
+			if (result == NULL)
+			{
+				for (uint c = 1; c <= layer_point; c++)
+					free(layer[c].file_name);
+
+				free(layer);
+				free(dp_buffer);
+				return;
+			}
+
+			layer_point++;
+			layer[layer_point].file_name = result;
+			layer[layer_point].line = 1;
 		}
 	}
+
+	for (uint c = 1; c <= layer_point; c++)
+		free(layer[c].file_name);
+
+	free(layer);
+	free(dp_buffer);
 }
 
-void pp_main(char* *converted)
+void pp_main(char** converted)
 {
 	incpart part;
 	part.incfile_size = 128;
@@ -374,6 +483,22 @@ void pp_main(char* *converted)
 	part.middlebuffer_size = 128;
 	part.bottombuffer_size = 128;
 
-	analyzer(*converted, &part);
-	diagnostic_marker(*converted, &part);
+	_key key;
+	key.delimiter_key = 0;
+	key.commentline_key = 0;
+	key.blockcomment_key = 0;
+	key.escape_count = 0;
+
+	analyzer(*converted, &part, &key);
+
+	key.delimiter_key = 0;
+	key.commentline_key = 0;
+	key.blockcomment_key = 0;
+	key.escape_count = 0;
+
+	diagnostic_marker(*converted, &part, &key);
+
+	free(part.top);
+	free(part.middle);
+	free(part.bottom);
 }
