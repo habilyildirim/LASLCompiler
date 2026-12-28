@@ -3,22 +3,6 @@
 #include <stdbool.h>
 #include <stdarg.h>
 
-int sasprintf(char** pointer, const char* format, ...)
-{
-    va_list args;
-    va_start(args, format);
-    int result = vasprintf(pointer, format, args);
-    va_end(args);
-
-    if (result == -1) 
-    {
-    	perror("memory(asprintf) error!");
-    	exit(EXIT_FAILURE);
-    }
-
-    return result;
-}
-
 void* srealloc(void* pointer, uint size)
 {
     if (size == 0)
@@ -49,6 +33,35 @@ void* smalloc(uint size)
 	}
 
 	return tmp;
+}
+
+char* sstrdup(const char* value)
+{
+	char* tmp = strdup(value);
+
+	if (tmp == NULL)
+	{
+		perror("memory(strdup) error!");
+		exit(EXIT_FAILURE);
+	}
+
+	return tmp;
+}
+
+int sasprintf(char** pointer, const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    int result = vasprintf(pointer, format, args);
+    va_end(args);
+
+    if (result == -1) 
+    {
+    	perror("memory(asprintf) error!");
+    	exit(EXIT_FAILURE);
+    }
+
+    return result;
 }
 
 void ar_at(_ar *ary, char* data, int index, _arsize *arsize)
@@ -82,7 +95,7 @@ char* open_buffer(const char* file_name, uint* file_size)
 
     if (file == NULL)
     {
-    	printf("%s:", file_name);
+    	printf("%s:\n", file_name);
     	perror("fopen error!");
     	exit(EXIT_FAILURE);
     }
@@ -95,7 +108,7 @@ char* open_buffer(const char* file_name, uint* file_size)
 
 	if (lines == NULL)
 	{
-		printf("%s:", file_name);
+		printf("%s:\n", file_name);
 		perror("memory(malloc) error!");
 		fclose(file);
 		exit(EXIT_FAILURE);

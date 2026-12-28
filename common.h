@@ -21,9 +21,11 @@ arg_flags;
 
 extern arg_flags arg_flagref;
 
-int sasprintf(char** pointer, const char* format, ...);
 void* srealloc(void* pointer, uint size);
 void* smalloc(uint size);
+int sasprintf(char** pointer, const char* format, ...);
+char* sstrdup(const char* value);
+
 void ar_at(_ar *ary, char* data, int index, _arsize *arsize);
 bool _isalnum(const char c);
 void clear_buffer(char *buffer, uint *buffer_counter);
