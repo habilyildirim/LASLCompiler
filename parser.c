@@ -75,9 +75,9 @@ EXPR* parse_primary(uint *i)
         EXPR* operand = parse_primary(i);
         EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
-        node->type = NODE_UNARY;
-        node->unary.op = strdup("-");
-        node->unary.value = operand;
+        (*node).type = NODE_UNARY;
+        (*node).unary.op = sstrdup("-");
+        (*node).unary.value = operand;
         return node;
     }
 
@@ -88,16 +88,16 @@ EXPR* parse_primary(uint *i)
         EXPR* operand = parse_primary(i);
         EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
-        node->type = NODE_NOT;
-        node->unary.op = strdup("!");
-        node->unary.value = operand;
+        (*node).type = NODE_NOT;
+        (*node).unary.op = sstrdup("!");
+        (*node).unary.value = operand;
         return node;
     }
 
     if (tok.token_group == _IDENTIFIER) 
     {
-        node->type = NODE_IDENTIFIER;
-        node->identifier = strdup(tok.value);
+        (*node).type = NODE_IDENTIFIER;
+        (*node).identifier = sstrdup(tok.value);
         (*i)++;
 
         // Call expression
@@ -125,10 +125,10 @@ EXPR* parse_primary(uint *i)
         	EXPR* node = smalloc(sizeof(EXPR));
         	memset(node, 0, sizeof(EXPR));
 
-        	node->type = NODE_CALL;
-        	node->call.callee = strdup(tok.value);
-        	node->call.args = args;
-        	node->call.argc = arg_count;
+        	(*node).type = NODE_CALL;
+        	(*node).call.callee = sstrdup(tok.value);
+        	(*node).call.args = args;
+        	(*node).call.argc = arg_count;
 
         	return node;
     	}
@@ -157,10 +157,10 @@ EXPR* parse_primary(uint *i)
 
         	EXPR* node = smalloc(sizeof(EXPR));
         	memset(node, 0, sizeof(EXPR));
-        	node->type = NODE_ARRAY;
-        	node->array.name = strdup(tok.value);
-        	node->array.dims = dims;
-        	node->array.dimc = dim_count;
+        	(*node).type = NODE_ARRAY;
+        	(*node).array.name = sstrdup(tok.value);
+        	(*node).array.dims = dims;
+        	(*node).array.dimc = dim_count;
         	return node;
     	}
  
@@ -169,8 +169,8 @@ EXPR* parse_primary(uint *i)
 
     if (tok.token_type == INTEGER_LITERAL)
     {
-        node->type = NODE_INT_LITERAL;
-        node->literal = strdup(tok.value);
+        (*node).type = NODE_INT_LITERAL;
+        (*node).literal = sstrdup(tok.value);
         (*i)++;
         return node;
     }
@@ -197,17 +197,17 @@ EXPR* parse_expression(uint *i, int precedence)
     		get_precedence(tokens[*i]) >= precedence)
     {
         _token tok_op = tokens[*i];
-        char* op = strdup(tok_op.value);
+        char* op = sstrdup(tok_op.value);
         uint op_prec = get_precedence(tok_op);
         (*i)++;
         
         EXPR* right = parse_expression(i, op_prec + 1);
         EXPR* bin = smalloc(sizeof(EXPR));
         memset(bin, 0, sizeof(EXPR));
-        bin->type = NODE_BINARY;
-        bin->binary.left = left;
-        bin->binary.right = right;
-        bin->binary.op = op;
+        (*bin).type = NODE_BINARY;
+        (*bin).binary.left = left;
+        (*bin).binary.right = right;
+        (*bin).binary.op = op;
         left = bin;
     }
 
@@ -219,22 +219,22 @@ void free_expr(EXPR* e)
     if (!e)
     	return;
 
-    switch (e->type)
+    switch ((*e).type)
     {
         case NODE_BINARY:
-            free_expr(e->binary.left);
-            free_expr(e->binary.right);
-            free(e->binary.op);
+            free_expr((*e).binary.left);
+            free_expr((*e).binary.right);
+            free((*e).binary.op);
             break;
         case NODE_IDENTIFIER:
-            free(e->identifier);
+            free((*e).identifier);
             break;
         case NODE_INT_LITERAL:
-            free(e->literal);
+            free((*e).literal);
             break;
         case NODE_CALL:
-            for (uint i = 0; i < e->call.argc; i++)
-                free_expr(e->call.args[i]);
+            for (uint i = 0; i < (*e).call.argc; i++)
+                free_expr((*e).call.args[i]);
         default:
             break;
     }
@@ -384,14 +384,14 @@ AST parse_call(uint *i, uint c)
 	EXPR* inner_ast = parse_expression(&(*i), 0);
 	overflow_control(*i, MISSING_SEMICOLON);
 
-	result.call.callee = inner_ast->call.callee;
-	result.call.argc = inner_ast->call.argc;
+	result.call.callee = (*inner_ast).call.callee;
+	result.call.argc = (*inner_ast).call.argc;
 	result.call.args = NULL;
 	
-	for (uint j = 0; j < inner_ast->call.argc; j++)
+	for (uint j = 0; j < (*inner_ast).call.argc; j++)
 	{
 		result.call.args = srealloc(result.call.args, sizeof(EXPR*) * (j + 1));
-		result.call.args[j] = inner_ast->call.args[j];
+		result.call.args[j] = (*inner_ast).call.args[j];
 	}
 
 	if (tokens[*i].token_type != SYMBOL_SEMICOLON)
@@ -488,7 +488,7 @@ AST parse_function(uint *i, uint c)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
 
 	result.function.name = tokens[*i].value;
-	scope = strdup(tokens[*i].value);
+	scope = sstrdup(tokens[*i].value);
 	(*i)++;
 
 	if (tokens[*i].token_type != SYMBOL_LPAREN)
@@ -537,7 +537,7 @@ AST parse_function(uint *i, uint c)
 
 #define AST_NODE_COMMIT() \
     do { \
-        ast[ast_counter].scope = strdup(scope); \
+        ast[ast_counter].scope = sstrdup(scope); \
         ast[ast_counter].line = tokens[i].line; \
         ast[ast_counter].column = tokens[i].column; \
         ast[ast_counter].scpline = scope_line; \
@@ -569,7 +569,7 @@ void parser_main()
 		if (tokens[i].token_group == DTYPE)
 		{	
 			ast[ast_counter] = parse_var(&i, ast_counter);
-			ast[ast_counter].scope = strdup(scope);
+			ast[ast_counter].scope = sstrdup(scope);
 			ast[ast_counter].line = tmp_line;
 			ast[ast_counter].column = tmp_column;
 			ast[ast_counter].scpline = scope_line;

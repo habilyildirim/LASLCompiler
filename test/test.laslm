@@ -1,5 +1,6 @@
 function i32 cc()
 {
+	i32 test = 0;
 	return 1;
 }
 @

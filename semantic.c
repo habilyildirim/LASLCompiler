@@ -103,8 +103,8 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 {
 	AST ref;
 	int index;
-	
-    switch (e->type)
+
+    switch ((*e).type)
     {
         case NODE_INT_LITERAL:
             if (is_int(data_type) < 1)
@@ -117,7 +117,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
         case NODE_IDENTIFIER:
         	// Pass CLI Argument - CLI argc
 			if (strcmp(ast_root.scope, "main") == 0 &&
-				strcmp(e->identifier, "argc") == 0)
+				strcmp((*e).identifier, "argc") == 0)
 				break;
 
         	if (strcmp(ast_root.scope, "global") == 0)
@@ -128,7 +128,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
         	}
 
         	ref.scope = ast_root.scope;
-        	ref.var.name = e->identifier;
+        	ref.var.name = (*e).identifier;
 			index = definiton_control("var", ref);
 
 			if (index > -1)
@@ -142,7 +142,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 				{
 					semantic_error(diagnostic_srcfile, ast_root.line,  ast_root.column, 
 						ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-						e->identifier, TYPE_ERROR);
+						(*e).identifier, TYPE_ERROR);
 				}
 
 				break;
@@ -150,7 +150,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 
 			semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column, 
 				ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-				e->identifier, UNDEFINED);
+				(*e).identifier, UNDEFINED);
         case NODE_BINARY:
         	if (is_int(data_type) < 1)
         	{
@@ -159,8 +159,8 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 					NULL, TYPE_ERROR);
         	}
 
-            expr_control(ast_root, data_type, e->binary.left);
-            expr_control(ast_root, data_type, e->binary.right);
+            expr_control(ast_root, data_type, (*e).binary.left);
+            expr_control(ast_root, data_type, (*e).binary.right);
             break;
         case NODE_UNARY:
         	if (is_int(data_type) < 1)
@@ -170,7 +170,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 					NULL, TYPE_ERROR);
         	}
 
-            expr_control(ast_root, data_type, e->unary.value);
+            expr_control(ast_root, data_type, (*e).unary.value);
             break;
 		case NODE_CALL:
 			if (strcmp(ast_root.scope, "global") == 0)
@@ -181,28 +181,28 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 			}
 
 			ref.scope = ast_root.scope;
-			ref.function.name = e->call.callee;
+			ref.function.name = (*e).call.callee;
 			index = definiton_control("function", ref);
 
             if (index > -1)
             {
             	// Args type control
-            	if (function_buffer[index].function.argc != e->call.argc)
+            	if (function_buffer[index].function.argc != (*e).call.argc)
             	{
             		semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 						ast_root.scope, ast_root.scpline, ast_root.scpcolumn, 
 						NULL, ARGC_MISSMATCH);
             	}
 
-            	if (e->call.argc == 0)
+            	if ((*e).call.argc == 0)
             		break;
 
-            	for (uint i = 0; i < e->call.argc; i++)
+            	for (uint i = 0; i < (*e).call.argc; i++)
             	{
-            		if (e->call.args[i] != NULL)
+            		if ((*e).call.args[i] != NULL)
             		{
             			expr_control(ast_root, function_buffer[index].function.args[i].type, 
-							e->call.args[i]);
+							(*e).call.args[i]);
             		}
             	}
 
@@ -214,7 +214,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             	{
             		semantic_error(diagnostic_srcfile, ast_root.line,  ast_root.column,
 						ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-						e->identifier, TYPE_ERROR);
+						(*e).identifier, TYPE_ERROR);
             	}
 
             	break;
@@ -222,7 +222,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 
 			semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 				ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-				e->identifier, UNDEFINED);
+				(*e).identifier, UNDEFINED);
         default:
     }
 }
@@ -434,7 +434,7 @@ void semantic_main()
 				{
 					const char* type = function_buffer[index].function.args[c].type;
 
-					if (ast[i].call.args[c]->identifier != NULL)
+					if ((*ast[i].call.args[c]).identifier != NULL)
 						expr_control(ast[i], type, ast[i].call.args[c]);
 				}
 			default:

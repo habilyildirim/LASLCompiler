@@ -227,7 +227,7 @@ typedef enum
 }
 _buffer_mod;
 
-/* ======================================== LEXER MACHINE ======================================== */
+/* ======================================== LEXEME ENGINE ======================================== */
 
 char* diagnostic_srcfile;
 
@@ -545,7 +545,7 @@ void read_integer_literal(uint *i)
 
 void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
 {
-	buffer = strdup(sourcefile_buffer);
+	buffer = sstrdup(sourcefile_buffer);
 	buffersize = sf_counter;
 	lexeme_buffer = smalloc(lexeme_buffer_size);
 	lexeme_buffer[0] = '\0';

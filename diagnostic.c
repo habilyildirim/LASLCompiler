@@ -44,12 +44,12 @@ uint tab_counter = 0;
 
 uint print_lines(const char* diag, uint line)
 {
-	char* file = strdup(root_file);
+	char* file = sstrdup(root_file);
 	uint filesize = rf_counter;
 
 	if (diag != NULL)
 	{
-		file = strdup(diag);
+		file = sstrdup(diag);
 		filesize = strlen(diag);
 	}
 	

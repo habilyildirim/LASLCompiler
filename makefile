@@ -9,7 +9,7 @@ $(TARGET): $(OBJ)
 	$(CC) $(OBJ) -o $@
 
 $(OBJDIR)/%.o: %.c
-	$(CC) -c $< -o $@
+	$(CC) -g -O0 -c $< -o $@
 
 install: $(TARGET)
 	cp $(TARGET) /bin/

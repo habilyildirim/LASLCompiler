@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
 	lexer_main(root_file, rf_counter, sourcefile_path); 
 	parser_main();
 	semantic_main();
-	ir_main(sourcefile_path);
+	ir_main();
 	codegen_main(output_name);
 	return 0;
 }

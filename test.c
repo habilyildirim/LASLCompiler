@@ -24,36 +24,36 @@ void print_expr(EXPR* e)
 {
     if (!e) 
     	return;
-
-    switch (e->type)
+	
+    switch ((*e).type)
     {
         case NODE_INT_LITERAL: 
-            printf("%s", e->literal); 
+            printf("%s", (*e).literal); 
             break;
         case NODE_IDENTIFIER: 
-            printf("%s", e->identifier); 
+            printf("%s", (*e).identifier); 
             break;
         case NODE_BINARY:
             printf("(");
-            print_expr(e->binary.left);
-            printf(" %s ", e->binary.op);
-            print_expr(e->binary.right);
+            print_expr((*e).binary.left);
+            printf(" %s ", (*e).binary.op);
+            print_expr((*e).binary.right);
             printf(")");
             break;
         case NODE_UNARY:
-            printf("(%s", e->unary.op);
-            print_expr(e->unary.value);
+            printf("(%s", (*e).unary.op);
+            print_expr((*e).unary.value);
             printf(")");
             break;
 		case NODE_CALL:
             printf("(");
-            printf("call>%s ", e->call.callee);
+            printf("call>%s ", (*e).call.callee);
 	
-            for (uint i = 0; i < e->call.argc; i++)
+            for (uint i = 0; i < (*e).call.argc; i++)
             {
-            	print_expr(e->call.args[i]);
+            	print_expr((*e).call.args[i]);
 
-            	if (i + 1 != e->call.argc)
+            	if (i + 1 != (*e).call.argc)
             		printf(",");
             }
 
@@ -61,13 +61,13 @@ void print_expr(EXPR* e)
             break;
 		case NODE_ARRAY:
             printf("(");
-            printf("dim>%s ", e->array.name);
+            printf("dim>%s ", (*e).array.name);
 
-            for (uint i = 0; i < e->array.dimc; i++)
+            for (uint i = 0; i < (*e).array.dimc; i++)
             {
-            	print_expr(e->array.dims[i]);
+            	print_expr((*e).array.dims[i]);
 
-            	if (i + 1 != e->array.dimc)
+            	if (i + 1 != (*e).array.dimc)
             		printf(", ");
             }
 

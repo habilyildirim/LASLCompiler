@@ -273,7 +273,7 @@ char* expr(EXPR* e)
 	if (!e)
 		return NULL;
 
-	switch (e->type)
+	switch ((*e).type)
 	{
 		case NODE_INT_LITERAL:
 		{
@@ -281,36 +281,36 @@ char* expr(EXPR* e)
 			sasprintf(&result_literal, "t%d", tmp_counter);
 			fprintf(ir_source, "tmp t%d const", tmp_counter);
 
-			if (!isdigit(e->literal[0]))
+			if (!isdigit((*e).literal[0]))
 			{
 				switch (ir[ir_counter - 1].type)
 				{
 					case TYPE_TMP:
 						fprintf(ir_source, " %s %s", ir[ir_counter - 1].tmp.type, 
-							e->literal);
+							(*e).literal);
 						emit_tmp_singleop(OP_CONST, ir[ir_counter - 1].tmp.type,
-							result_literal, e->literal, NULL, NULL, NULL, 0, 0);
+							result_literal, (*e).literal, NULL, NULL, NULL, 0, 0);
 						break;
 					case TYPE_ALLOCATE:
 						fprintf(ir_source, " %s %s", ir[ir_counter - 1].allocate.type, 
-							e->literal);
+							(*e).literal);
 						emit_tmp_singleop(OP_CONST, ir[ir_counter - 1].allocate.type,
-							result_literal, e->literal, NULL, NULL, NULL, 0, 0);
+							result_literal, (*e).literal, NULL, NULL, NULL, 0, 0);
 						break;
 					case TYPE_STORE:
 						fprintf(ir_source, " %s %s", ir[ir_counter - 1].store.type, 
-							e->literal);
+							(*e).literal);
 						emit_tmp_singleop(OP_CONST, ir[ir_counter - 1].store.type,
-							result_literal, e->literal, NULL, NULL, NULL, 0, 0);
+							result_literal, (*e).literal, NULL, NULL, NULL, 0, 0);
 						break;
 					default:
 				}
 			}
 			else
 			{
-				fprintf(ir_source, " %s i64\n", e->literal);
+				fprintf(ir_source, " %s i64\n", (*e).literal);
 				emit_tmp_singleop(OP_CONST, "i64", result_literal, 
-					e->literal, NULL, NULL, NULL, 0, 0);
+					(*e).literal, NULL, NULL, NULL, 0, 0);
 			}
 
 			tmp_counter++;
@@ -320,19 +320,19 @@ char* expr(EXPR* e)
 		case NODE_ARRAY:
 		{
 			array current;
-			current.name = e->array.name;
-			current.dims = e->array.dims;
-			current.dimc = e->array.dimc;
+			current.name = (*e).array.name;
+			current.dims = (*e).array.dims;
+			current.dimc = (*e).array.dimc;
 			char* size = use_array(current);
 
 			char* result_identifier = NULL;
 			sasprintf(&result_identifier, "t%d", tmp_counter);
-			char* type = get_vartype(e->array.name);
+			char* type = get_vartype((*e).array.name);
 
 			fprintf(ir_source, "tmp t%d load %s %s\n", 
-				tmp_counter, type, e->array.name);
+				tmp_counter, type, (*e).array.name);
 			emit_tmp_singleop(OP_LOAD, type, result_identifier,
-				e->identifier, NULL, size, "load", 0, 0);
+				(*e).identifier, NULL, size, "load", 0, 0);
 			tmp_counter++;
 			return result_identifier;
 		}
@@ -344,7 +344,7 @@ char* expr(EXPR* e)
 
 			// Parse CLI argument counter - CLI argc
 			if (strcmp(general_scope, "main") == 0 && 
-				strcmp(e->identifier, "argc") == 0)
+				strcmp((*e).identifier, "argc") == 0)
 			{
 				emit_tmp_singleop(OP_CONST, "i32", result_identifier,
 					"%argc", NULL, NULL, NULL, 0, 0);
@@ -353,20 +353,20 @@ char* expr(EXPR* e)
 				return result_identifier;
 			}
 
-			char* type = get_vartype(e->identifier);
-			if (is_local(e->identifier) == 0)
+			char* type = get_vartype((*e).identifier);
+			if (is_local((*e).identifier) == 0)
 			{
 				fprintf(ir_source, "tmp t%d load %s @%s\n",
-					tmp_counter, type, e->identifier);
+					tmp_counter, type, (*e).identifier);
 				emit_tmp_singleop(OP_LOAD, type, result_identifier, 
-					e->identifier, NULL, NULL, "load", 0, 1);
+					(*e).identifier, NULL, NULL, "load", 0, 1);
 			}
 			else
 			{
 				fprintf(ir_source, "tmp t%d load %s %s\n",
-					tmp_counter, type, e->identifier);
+					tmp_counter, type, (*e).identifier);
 				emit_tmp_singleop(OP_LOAD, type, result_identifier,
-					e->identifier, NULL, NULL, "load", 0, 0);
+					(*e).identifier, NULL, NULL, "load", 0, 0);
 			}
 
 			tmp_counter++;
@@ -377,11 +377,11 @@ char* expr(EXPR* e)
 		{
 			char* result_binary = NULL;
 
-			char* left = expr(e->binary.left);
+			char* left = expr((*e).binary.left);
 			if (left == NULL)
 				sasprintf(&left, "t%d", tmp_counter - 1);
 
-			char* right = expr(e->binary.right);
+			char* right = expr((*e).binary.right);
 			if (right == NULL)
 				sasprintf(&right, "t%d", tmp_counter - 1);
 
@@ -391,84 +391,84 @@ char* expr(EXPR* e)
 			char* type = ir[ir_counter - 1].tmp.type;
 			bool lo_key = 0;
 
-			if (strcmp(e->binary.op, "*") == 0) 
+			if (strcmp((*e).binary.op, "*") == 0) 
 			{
 				oper = "mul";
 				_oper = OP_MUL;
 			}
 
-			if (strcmp(e->binary.op, "%") == 0) 
+			if (strcmp((*e).binary.op, "%") == 0) 
 			{
 				oper = "srem";
 				_oper = OP_MOD;
 			}
 
-			if (strcmp(e->binary.op, "/") == 0) 
+			if (strcmp((*e).binary.op, "/") == 0) 
 			{
 				oper = "sdiv";
 				_oper = OP_DIV;
 			}
 
-			if (strcmp(e->binary.op, "-") == 0) 
+			if (strcmp((*e).binary.op, "-") == 0) 
 			{
 				oper = "sub";
 				_oper = OP_SUB;
 			}
 
-			if (strcmp(e->binary.op, "+") == 0) 
+			if (strcmp((*e).binary.op, "+") == 0) 
 			{
 				oper = "add";
 				_oper = OP_ADD;
 			}
 
-			if (strcmp(e->binary.op, "&&") == 0)
+			if (strcmp((*e).binary.op, "&&") == 0)
 			{
 				oper = "and";
 				_oper = OP_AND;
 			}
 
-			if (strcmp(e->binary.op, "||") == 0)
+			if (strcmp((*e).binary.op, "||") == 0)
 			{
 				oper = "or";
 				_oper = OP_OR;
 			}
 
-			if (strcmp(e->binary.op, "==") == 0) 
+			if (strcmp((*e).binary.op, "==") == 0) 
 			{
 				oper = "icmp eq";
 				_oper = OP_CMP_EQ;
 				lo_key = 1;
 			}
 
-			if (strcmp(e->binary.op, "!=") == 0) 
+			if (strcmp((*e).binary.op, "!=") == 0) 
 			{
 				oper = "icmp ne";
 				_oper = OP_CMP_NE;
 				lo_key = 1;
 			}
 
-			if (strcmp(e->binary.op, ">") == 0) 
+			if (strcmp((*e).binary.op, ">") == 0) 
 			{
 				oper = "icmp sgt";
 				_oper = OP_CMP_GT;
 				lo_key = 1;
 			}
 
-			if (strcmp(e->binary.op, "<") == 0) 
+			if (strcmp((*e).binary.op, "<") == 0) 
 			{
 				oper = "icmp slt";
 				_oper = OP_CMP_LT;
 				lo_key = 1;
 			}
 
-			if (strcmp(e->binary.op, ">=") == 0) 
+			if (strcmp((*e).binary.op, ">=") == 0) 
 			{
 				oper = "icmp sge";
 				_oper = OP_CMP_GE;
 				lo_key = 1;
 			}
 
-			if (strcmp(e->binary.op, "<=") == 0) 
+			if (strcmp((*e).binary.op, "<=") == 0) 
 			{
 				oper = "icmp sle";
 				_oper = OP_CMP_LE;
@@ -487,7 +487,7 @@ char* expr(EXPR* e)
 
 		case NODE_UNARY:
 		{
-			char* unary_value = expr(e->unary.value);
+			char* unary_value = expr((*e).unary.value);
 			char* result_unary = NULL;
 
 			sasprintf(&result_unary, "t%d", tmp_counter);
@@ -500,7 +500,7 @@ char* expr(EXPR* e)
 
 		case NODE_NOT:
 		{
-			char* not_value = expr(e->unary.value);
+			char* not_value = expr((*e).unary.value);
 			char* result_not = NULL;
 
 			sasprintf(&result_not, "t%d", tmp_counter);
@@ -516,23 +516,23 @@ char* expr(EXPR* e)
 		case NODE_CALL:
 		{
 			char* result_call = NULL;
-			arg* args = smalloc(sizeof(arg) * e->call.argc);
-			char* type = get_functype(e->call.callee);
+			arg* args = smalloc(sizeof(arg) * (*e).call.argc);
+			char* type = get_functype((*e).call.callee);
 
-			for (uint i = 0; i < e->call.argc; i++)
+			for (uint i = 0; i < (*e).call.argc; i++)
 			{
-				args[i].name = expr(e->call.args[i]);
-				args[i].type = get_argtype(e->call.callee, i);
+				args[i].name = expr((*e).call.args[i]);
+				args[i].type = get_argtype((*e).call.callee, i);
 			}
-			fprintf(ir_source, "tmp t%d %s call %s", tmp_counter, type, e->call.callee);
+			fprintf(ir_source, "tmp t%d %s call %s", tmp_counter, type, (*e).call.callee);
 
 			fprintf(ir_source, "(");
-			for (uint i = 0; i < e->call.argc; i++)
+			for (uint i = 0; i < (*e).call.argc; i++)
 				fprintf(ir_source, " %s:%s", args[i].name, args[i].type);
 			fprintf(ir_source, ")\n");
 
 			sasprintf(&result_call, "t%d", tmp_counter);
-			emit_call(result_call, e->call.callee, type, args, e->call.argc);
+			emit_call(result_call, (*e).call.callee, type, args, (*e).call.argc);
 			tmp_counter++;
 			return result_call;
 		}
