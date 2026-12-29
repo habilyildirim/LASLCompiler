@@ -417,15 +417,6 @@ void diagnostic_marker(char* rf_path, _key* key)
 		dpb_counter++;
 		dp_buffer[dpb_counter] = '\0';
 
-		/*
-		if (is_whitespace(root_file[i]))
-		{
-			dpb_counter = 0;
-			dp_buffer[0] = '\0';
-			continue;
-		}
-		*/
-
 		if (strcmp(dp_buffer, "INCLUDE") == 0)
 		{
 			char* result = PPparse_include(root_file, rf_counter, i);
