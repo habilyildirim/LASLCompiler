@@ -55,82 +55,65 @@ incpart;
 char* root_file;
 uint rf_counter = 0;
 
-int include_path(char* rf, uint rf_counter, uint i, incpart* part, bool called_diagmarker)
+bool is_whitespace(char c)
 {
-	uint fm_size = 128;
-	char* for_middle = smalloc(fm_size);
-	i++;
-
-	for (;i < rf_counter && rf[i] != '"'; i++)
-	{
-		if (rf[i] != ' ')
-		{
-			free(for_middle);
-			return -1;
-		}
-	}
-
-	if (i >= rf_counter)
-	{
-		free(for_middle);
-		return -1;
-	}
-
-	i++;
-	uint d = 0;
-
-	for (;i < rf_counter && rf[i] != '"'; i++)
-	{
-		if (d + 1 >= fm_size)
-		{
-			fm_size *= 2;
-			for_middle = srealloc(for_middle, fm_size);
-		}
-
-		for_middle[d] = rf[i];
-		d++;
-	}
-
-	if (i >= rf_counter)
-	{
-		free(for_middle);
-		return -1;
-	}
-
-	for_middle[d] = '\0';
-
-	if (!called_diagmarker)
-	{
-		(*part).middle = open_buffer(for_middle, &(*part).incfile_size);
-
-		if (strlen((*part).middle) < 2 || 
-			(*part).middle[strlen((*part).middle) - 2] != '@')
-			prep_error(for_middle, 0, 0, END_SYMBOL);
-	}
-
-	free(for_middle);
-	return i;
+    return c == '\t' || 
+    	   c == '\n' ||
+    	   c == ' ';
 }
 
-char* include_handler(char* rf, uint rf_counter, uint i, incpart* part, bool called_diagmarker)
+char* trim_string(char* str)
 {
-	int end = include_path(rf, rf_counter, i, part, called_diagmarker);
+    if (str == NULL)
+        return NULL;
 
-	if (end < 0)
-		return NULL;
+    while (isspace((unsigned char)*str))
+    	str++;
+    if (*str == '"' || *str == '\'')
+    	str++;
 
-	uint start = i + 1;
-	uint ft_size = 128;
-	uint length = end - start + 1;
+    char* end = str + strlen(str);
+    
+	while (end > str && isspace((unsigned char)*(end - 1)))
+		end--;
+	if (end > str && (*(end - 1) == '"' || *(end - 1) == '\''))
+		end--;
 
-	while (length + 1 > ft_size)
-		ft_size *= 2;
+    *end = '\0';
+    return str;
+}
 
-	char* for_top = smalloc(ft_size);
-	memcpy(for_top, &rf[start], length);
-	for_top[length] = '\0';
+void open_middlefile(char* path, incpart* part)
+{
+	char* tmp_path = trim_string(path);
+	(*part).middle = open_buffer(tmp_path, &(*part).incfile_size);
 
-	return for_top;
+	if (strlen((*part).middle) < 2 ||
+	    (*part).middle[strlen((*part).middle) - 2] != '@')
+	    prep_error(path, 0, 0, END_SYMBOL);
+}
+
+char* PPparse_include(char* rf, uint rf_counter, uint i)
+{
+    uint start = i + 1;
+
+    for (++i; i < rf_counter && rf[i] == ' '; i++);
+    if (i >= rf_counter || rf[i] != '"')
+    	return NULL;
+
+    for (++i; i < rf_counter && rf[i] != '"'; i++);
+    if (i >= rf_counter)
+    	return NULL;
+
+    uint end = i;
+    uint length = end - start + 1;
+    uint ft_size = 128;
+    while (length + 1 > ft_size)ft_size *= 2;
+
+    char* for_top = smalloc(ft_size);
+    memcpy(for_top, &rf[start], length);
+    for_top[length] = '\0';
+    return for_top;
 }
 
 void sync_top(char* synced, uint* i, incpart* part)
@@ -290,9 +273,7 @@ void analyzer(char* converted, incpart* part, _key *key)
 			(*key).blockcomment_key == 1)
 			continue;
 
-	    if ((root_file[i] == ' ' || 
-	    	root_file[i] == '\n') || 
-	    	root_file[i] == '\t')
+	    if (is_whitespace(root_file[i]))
 	    {
 	        pb_size = 0;
 	        prep_buffer[0] = '\0';
@@ -312,7 +293,8 @@ void analyzer(char* converted, incpart* part, _key *key)
 
 	    if (strcmp(prep_buffer, "INCLUDE") == 0)
 	    {
-			char* result = include_handler(root_file, rf_counter, i, part, 0);
+			char* result = PPparse_include(root_file, rf_counter, i);
+			
 
 			if (result == NULL)
 			{
@@ -321,6 +303,7 @@ void analyzer(char* converted, incpart* part, _key *key)
 			}
 
 			sync_top(result, &i, part);
+			open_middlefile(result, part);
 			get_bottom(root_file, i, rf_counter, part);	
 			uint new_size = strlen((*part).top) +
 			                  strlen((*part).middle) +
@@ -349,7 +332,7 @@ dpfile_layer;
 
 char* diagnostic_mark;
 
-void diagnostic_marker(char* rf_path, incpart* part, _key* key)
+void diagnostic_marker(char* rf_path, _key* key)
 {
 	uint dpb_size = 128;
 	uint dpb_counter = 0;
@@ -439,18 +422,18 @@ void diagnostic_marker(char* rf_path, incpart* part, _key* key)
 		dpb_counter++;
 		dp_buffer[dpb_counter] = '\0';
 
-		if (root_file[i] == ' ' ||
-		    root_file[i] == '\n' ||
-		    root_file[i] == '\t')
+		/*
+		if (is_whitespace(root_file[i]))
 		{
 			dpb_counter = 0;
 			dp_buffer[0] = '\0';
 			continue;
 		}
+		*/
 
 		if (strcmp(dp_buffer, "INCLUDE") == 0)
 		{
-			char* result = include_handler(root_file, rf_counter, i, part, 1);
+			char* result = PPparse_include(root_file, rf_counter, i);
 
 			if (result == NULL)
 			{
@@ -496,7 +479,7 @@ void pp_main(char** converted)
 	key.blockcomment_key = 0;
 	key.escape_count = 0;
 
-	diagnostic_marker(*converted, &part, &key);
+	diagnostic_marker(*converted, &key);
 
 	free(part.top);
 	free(part.middle);

@@ -675,6 +675,7 @@ void parser_main()
 				scope_column = tokens[i].column;
 				break;				
 			default:
+				printf(tokens[i].value);
 				parser_error(tokens[i].line, tokens[i].column, UNEXPECTED);
 		}
 	}
