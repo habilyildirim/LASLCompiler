@@ -342,11 +342,6 @@ void diagnostic_marker(char* rf_path, _key* key)
 	size_t layer_point = 0;
 	dpfile_layer* layer = smalloc(layer_size * sizeof(dpfile_layer));
 
-	(*key).delimiter_key = 0;
-	(*key).commentline_key = 0;
-	(*key).blockcomment_key = 0;
-	(*key).escape_count = 0;
-
 	layer[layer_point].file_name = rf_path;
 	layer[layer_point].line = 1;
 
