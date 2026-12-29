@@ -96,7 +96,7 @@ const _keyword keyword_table[] =
 
 _token_type query_symbol(const char lexeme)
 {
-	for (uint i = 0; i < SYMBOL_TABLE_LENGTH; i++)
+	for (size_t i = 0; i < SYMBOL_TABLE_LENGTH; i++)
 	{
 		if (lexeme == symbol_table[i].lexeme)
 			return symbol_table[i].token_type;
@@ -105,7 +105,7 @@ _token_type query_symbol(const char lexeme)
 	return SYMBOL_INVALID;
 }
 
-_token_type query_loperator_token(const char *lexeme, uint *i)
+_token_type query_loperator_token(const char *lexeme, size_t *i)
 {
 	// This control is for the != and ! not to overlap
 	if (strcmp(lexeme, "!=") == 0)
@@ -113,7 +113,7 @@ _token_type query_loperator_token(const char *lexeme, uint *i)
 
 	char single_operant[2] = {(char)lexeme[0], '\0'};
 
-	for (uint c = 0; c < LOGICAL_OPERATOR_TABLE_LENGTH; c++)
+	for (size_t c = 0; c < LOGICAL_OPERATOR_TABLE_LENGTH; c++)
 	{
 		if (strcmp(lexeme, logical_operator_table[c].lexeme) == 0)
 		{
@@ -128,11 +128,11 @@ _token_type query_loperator_token(const char *lexeme, uint *i)
 	return NON;
 }
 
-_token_type query_roperator_token(const char *lexeme, uint *i)
+_token_type query_roperator_token(const char *lexeme, size_t *i)
 {
 	char single_operant[2] = {(char)lexeme[0], '\0'};
 
-	for (uint c = 0; c < RELATIONAL_OPERATOR_TABLE_LENGTH; c++)
+	for (size_t c = 0; c < RELATIONAL_OPERATOR_TABLE_LENGTH; c++)
 	{
 		if (strcmp(lexeme, relational_operator_table[c].lexeme) == 0)
 		{
@@ -149,7 +149,7 @@ _token_type query_roperator_token(const char *lexeme, uint *i)
 
 _token_type query_data_type(const char *lexeme)
 {
-	for (uint c = 0; c < DATA_TYPE_TABLE_LENGTH; c++)
+	for (size_t c = 0; c < DATA_TYPE_TABLE_LENGTH; c++)
 	{
 		if (strcmp(lexeme, data_type_table[c].lexeme) == 0)
 			return data_type_table[c].token_type;
@@ -160,7 +160,7 @@ _token_type query_data_type(const char *lexeme)
 
 _token_type query_keyword(const char *lexeme)
 {
-	for (uint c = 0; c < KEYWORD_TABLE_LENGTH; c++)
+	for (size_t c = 0; c < KEYWORD_TABLE_LENGTH; c++)
 	{
 		if (strcmp(lexeme, keyword_table[c].lexeme) == 0)
 			return keyword_table[c].token_type;
@@ -172,8 +172,8 @@ _token_type query_keyword(const char *lexeme)
 	return IDENTIFIER;
 }
 
-void emit_token(const _token_type tt, _token_group tg, const char* value, const uint tokens_counter,
-	const uint line_counter, uint column_counter)
+void emit_token(const _token_type tt, _token_group tg, const char* value, const size_t tokens_counter,
+	const size_t line_counter, size_t column_counter)
 {
 	if (strlen(value) > 255)
 		lexer_error(line_counter, column_counter, IDENTIFIER_OVERFLOW);
@@ -232,21 +232,21 @@ _buffer_mod;
 char* diagnostic_srcfile;
 
 char* buffer = NULL;
-uint buffersize = 0;
+size_t buffersize = 0;
 
-uint lexeme_buffer_size = 32;
-uint lexeme_buffer_counter = 0;
+size_t lexeme_buffer_size = 32;
+size_t lexeme_buffer_counter = 0;
 char* lexeme_buffer = {0};
 
 _token* tokens = NULL;
-uint tokens_counter = 0;
+size_t tokens_counter = 0;
 
-uint line_counter = 1;
-uint column_counter = 1;
+size_t line_counter = 1;
+size_t column_counter = 1;
 
 _buffer_mod buffer_mod = READ;
 
-void scan_word(_token_type *dt, const uint i)
+void scan_word(_token_type *dt, const size_t i)
 {
 	/*
 		_isalnum -> If parameter is equal to '_'
@@ -269,7 +269,7 @@ void scan_word(_token_type *dt, const uint i)
 	}
 }
 
-void scan_operator(_token_type *lo, _token_type *ro, uint *i)
+void scan_operator(_token_type *lo, _token_type *ro, size_t *i)
 {
 	char operator_tmp[3] = {buffer[*i], buffer[*i + 1], '\0'};
 
@@ -306,7 +306,7 @@ void scan_operator(_token_type *lo, _token_type *ro, uint *i)
 	}
 }
 
-void scan_symbol(_token_type *ro, _token_type *lo, const uint i)
+void scan_symbol(_token_type *ro, _token_type *lo, const size_t i)
 {
 	if ((!_isalnum(buffer[i]) && !isspace(buffer[i])) && (*ro == NON && *lo == NON))
 	{
@@ -330,7 +330,7 @@ void lexemebuffer_rcontrol()
     }
 }
 
-void read_buffer(const char* buffer, const uint i, _buffer_mod BUFFER_MOD)
+void read_buffer(const char* buffer, const size_t i, _buffer_mod BUFFER_MOD)
 {
 	if (BUFFER_MOD == READ_STRING_LITERAL || BUFFER_MOD == READ_ESCAPE)
 	{
@@ -356,7 +356,7 @@ void read_buffer(const char* buffer, const uint i, _buffer_mod BUFFER_MOD)
 	}
 }
 
-void update_position(const uint i)
+void update_position(const size_t i)
 {
 	// Position for diagnostic
 	column_counter++;
@@ -368,7 +368,7 @@ void update_position(const uint i)
 	}
 }
 
-void read_string_literal(uint *i, const uint is_charliteral)
+void read_string_literal(size_t *i, const size_t is_charliteral)
 {
 	if (buffer_mod != READ_STRING_LITERAL)
 		return;
@@ -457,12 +457,12 @@ void read_string_literal(uint *i, const uint is_charliteral)
 	}
 }
 
-void read_char_literal(uint *i)
+void read_char_literal(size_t *i)
 {
 	read_string_literal(&(*i), 1);
 }
 
-void read_integer_literal(uint *i)
+void read_integer_literal(size_t *i)
 {
 	if (buffer_mod != READ_INTEGER_LITERAL)
 		return;
@@ -521,7 +521,7 @@ void read_integer_literal(uint *i)
 
 	/* ==== DECIMAL ==== */
 
-	for (uint dot_counter = 0; isdigit(buffer[*i]) || buffer[*i] == '.'; (*i)++)
+	for (size_t dot_counter = 0; isdigit(buffer[*i]) || buffer[*i] == '.'; (*i)++)
 	{
 		if (buffer[*i] == '.')
 			dot_counter++;
@@ -543,7 +543,7 @@ void read_integer_literal(uint *i)
 	return;
 }
 
-void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
+void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_path)
 {
 	buffer = sstrdup(sourcefile_buffer);
 	buffersize = sf_counter;
@@ -551,7 +551,7 @@ void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path)
 	lexeme_buffer[0] = '\0';
 	diagnostic_srcfile = sourcefile_path;
 
-	for (uint i = 0; i < buffersize; i++)
+	for (size_t i = 0; i < buffersize; i++)
 	{
 		if (lexeme_buffer_counter + 1 >= lexeme_buffer_size)
 		{

@@ -4,9 +4,9 @@
 #include "lexer.h"
 #include "parser.h"
 
-void print_tokens(uint ex)
+void print_tokens(size_t ex)
 {
-	for (uint i = 0; i < tokens_counter; i++)
+	for (size_t i = 0; i < tokens_counter; i++)
 	{
 		printf("%d %s line->%d column->%d\n",
 			i,
@@ -49,7 +49,7 @@ void print_expr(EXPR* e)
             printf("(");
             printf("call>%s ", (*e).call.callee);
 	
-            for (uint i = 0; i < (*e).call.argc; i++)
+            for (size_t i = 0; i < (*e).call.argc; i++)
             {
             	print_expr((*e).call.args[i]);
 
@@ -63,7 +63,7 @@ void print_expr(EXPR* e)
             printf("(");
             printf("dim>%s ", (*e).array.name);
 
-            for (uint i = 0; i < (*e).array.dimc; i++)
+            for (size_t i = 0; i < (*e).array.dimc; i++)
             {
             	print_expr((*e).array.dims[i]);
 
@@ -77,9 +77,9 @@ void print_expr(EXPR* e)
     }
 }
 
-void print_ast(uint ex)
+void print_ast(size_t ex)
 {
-	for (uint i = 0; i < ast_counter; i++)
+	for (size_t i = 0; i < ast_counter; i++)
 	{
 		switch (ast[i].type)
 		{
@@ -104,7 +104,7 @@ void print_ast(uint ex)
 				printf("	->ARGC; %d\n", ast[i].call.argc);
 				printf("	->ARGS -> \n");
 
-				for (uint j = 0; j < ast[i].call.argc; j++)
+				for (size_t j = 0; j < ast[i].call.argc; j++)
 				{
 					printf("		ARG %d ", j);
 					print_expr(ast[i].call.args[j]);
@@ -122,7 +122,7 @@ void print_ast(uint ex)
 					print_expr(ast[i].var.value);
 
 				printf("\n	->DIMS; (");
-				for (uint c = 0; c < ast[i].var.dimc; c++)
+				for (size_t c = 0; c < ast[i].var.dimc; c++)
 				{
 					print_expr(ast[i].var.dims[c]);
 
@@ -142,7 +142,7 @@ void print_ast(uint ex)
 					print_expr(ast[i].var.value);
 
 				printf("\n	->DIMS; (");
-				for (uint c = 0; c < ast[i].var.dimc; c++)
+				for (size_t c = 0; c < ast[i].var.dimc; c++)
 				{
 					print_expr(ast[i].var.dims[c]);
 
@@ -159,7 +159,7 @@ void print_ast(uint ex)
 				print_expr(ast[i].assignment.value);
 
 				printf("\n	->DIMS; (");
-				for (uint c = 0; c < ast[i].assignment.dimc; c++)
+				for (size_t c = 0; c < ast[i].assignment.dimc; c++)
 				{
 					print_expr(ast[i].assignment.dims[c]);
 

@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdarg.h>
 
-void* srealloc(void* pointer, uint size)
+void* srealloc(void* pointer, size_t size)
 {
     if (size == 0)
     {
@@ -22,7 +22,7 @@ void* srealloc(void* pointer, uint size)
     return tmp;
 }
 
-void* smalloc(uint size)
+void* smalloc(size_t size)
 {
 	void* tmp = malloc(size);
 
@@ -64,13 +64,6 @@ int sasprintf(char** pointer, const char* format, ...)
     return result;
 }
 
-void ar_at(_ar *ary, char* data, int index, _arsize *arsize)
-{
-	(*arsize)++;
-	(*ary) = srealloc((*ary), sizeof(char*) * (*arsize));
-	(*ary)[index] = data;
-}
-
 bool _isalnum(const char c)
 {
 	/*
@@ -83,13 +76,13 @@ bool _isalnum(const char c)
 	return 0;
 }
 
-void clear_buffer(char *buffer, uint *buffer_counter)
+void clear_buffer(char *buffer, size_t *buffer_counter)
 {
 	memset(buffer, 0, sizeof((char*)buffer));
 	(*buffer_counter) = 0;
 }
 
-char* open_buffer(const char* file_name, uint* file_size)
+char* open_buffer(const char* file_name, size_t* file_size)
 {
     FILE* file = fopen(file_name, "rb");
 
@@ -152,7 +145,7 @@ bool isbinop (const char* value)
 
 bool is_integer(const char* c)
 {
-	for (uint i = 0; i < strlen(c); i++)
+	for (size_t i = 0; i < strlen(c); i++)
 	{
 		if (!isdigit(c[i]) && c[i] != '.')
 			return 0;

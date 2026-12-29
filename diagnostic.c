@@ -40,12 +40,12 @@
 				 "	--Help -h     Print this message and exit.\n" \
 				 "	--Version -v  Print version and exit.\n"
 
-uint tab_counter = 0;
+size_t tab_counter = 0;
 
-uint print_lines(const char* diag, uint line)
+size_t print_lines(const char* diag, size_t line)
 {
 	char* file = sstrdup(root_file);
-	uint filesize = rf_counter;
+	size_t filesize = rf_counter;
 
 	if (diag != NULL)
 	{
@@ -53,12 +53,12 @@ uint print_lines(const char* diag, uint line)
 		filesize = strlen(diag);
 	}
 	
-	uint c = 1;
-	for (uint i = 0; i != filesize; i++)
+	size_t c = 1;
+	for (size_t i = 0; i != filesize; i++)
 	{
 		if (c == line)
 		{
-			for (uint t = i; file[t] == '\t'; t++)
+			for (size_t t = i; file[t] == '\t'; t++)
 				tab_counter++;
 		}
 
@@ -73,7 +73,7 @@ uint print_lines(const char* diag, uint line)
 		if (line == 1) 
 		{
 		    printf("\t");
-		    for (uint i = 0; file[i] != '\n' && file[i] != '\0'; i++)
+		    for (size_t i = 0; file[i] != '\n' && file[i] != '\0'; i++)
 		        printf("%c", file[i]);
 		
 		    return 0;
@@ -96,9 +96,9 @@ uint print_lines(const char* diag, uint line)
 	return 0;
 }
 
-void print_caret(uint column)
+void print_caret(size_t column)
 {
-	for (uint i = 0; i < tab_counter; i++)
+	for (size_t i = 0; i < tab_counter; i++)
 		printf("~~~~~~~");
 
 	if (column == 1)
@@ -108,7 +108,7 @@ void print_caret(uint column)
 		return;
 	}
 
-	for (uint i = 1; i < column + 8; i++)
+	for (size_t i = 1; i < column + 8; i++)
 		printf("~");
 
 	printf("^\n");
@@ -121,7 +121,7 @@ void cli_error(const char* error_out)
 	exit(1);
 }
 
-void prep_error(const char* source_file, const uint line, const uint column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE)
+void prep_error(const char* source_file, const size_t line, const size_t column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("prep-err~~> %s:%d:%d\n", source_file, line, column);
 	printf("\n");
@@ -141,7 +141,7 @@ void prep_error(const char* source_file, const uint line, const uint column, con
 	}
 }
 
-void lexer_error(const uint line, const uint column, const LEXER_LAYER_ERROR_TYPE ERROR_TYPE)
+void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("lexer-error~>");
 	print_lines(diagnostic_mark, line);
@@ -181,7 +181,7 @@ void lexer_error(const uint line, const uint column, const LEXER_LAYER_ERROR_TYP
 	}
 }
 
-void parser_error(const uint line, const uint column, const PARSER_LAYER_ERROR_TYPE ERROR_TYPE)
+void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("parser-error~>");
 	print_lines(diagnostic_mark, line);
@@ -245,8 +245,8 @@ void parser_error(const uint line, const uint column, const PARSER_LAYER_ERROR_T
 	}
 }
 
-void semantic_error(const char* source_file, const uint line, const uint column, const char* scope, const uint scpline,
-	const uint scpcolumn, const char* argument, const SEMANTIC_LAYER_ERROR_TYPE ERROR_TYPE)
+void semantic_error(const char* source_file, const size_t line, const size_t column, const char* scope, const size_t scpline,
+	const size_t scpcolumn, const char* argument, const SEMANTIC_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("semantic-error->");
 	print_lines(diagnostic_mark, line);
@@ -298,7 +298,7 @@ void semantic_error(const char* source_file, const uint line, const uint column,
 	}
 }
 
-void codegen_error(const uint line, const uint column, const CODEGEN_LAYER_ERROR_TYPE ERROR_TYPE)
+void codegen_error(const size_t line, const size_t column, const CODEGEN_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("codegen-error~>");
 	print_lines(diagnostic_mark, line);

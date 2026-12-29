@@ -44,16 +44,16 @@ typedef struct
 	char* middle;
 	char* bottom;
 
-	uint topbuffer_size;
-	uint middlebuffer_size;
-	uint bottombuffer_size;
+	size_t topbuffer_size;
+	size_t middlebuffer_size;
+	size_t bottombuffer_size;
 
-	uint incfile_size;
+	size_t incfile_size;
 }
 incpart;
 
 char* root_file;
-uint rf_counter = 0;
+size_t rf_counter = 0;
 
 bool is_whitespace(char c)
 {
@@ -93,9 +93,9 @@ void open_middlefile(char* path, incpart* part)
 	    prep_error(path, 0, 0, END_SYMBOL);
 }
 
-char* PPparse_include(char* rf, uint rf_counter, uint i)
+char* PPparse_include(char* rf, size_t rf_counter, size_t i)
 {
-    uint start = i + 1;
+    size_t start = i + 1;
 
     for (++i; i < rf_counter && rf[i] == ' '; i++);
     if (i >= rf_counter || rf[i] != '"')
@@ -105,9 +105,9 @@ char* PPparse_include(char* rf, uint rf_counter, uint i)
     if (i >= rf_counter)
     	return NULL;
 
-    uint end = i;
-    uint length = end - start + 1;
-    uint ft_size = 128;
+    size_t end = i;
+    size_t length = end - start + 1;
+    size_t ft_size = 128;
     while (length + 1 > ft_size)ft_size *= 2;
 
     char* for_top = smalloc(ft_size);
@@ -116,7 +116,7 @@ char* PPparse_include(char* rf, uint rf_counter, uint i)
     return for_top;
 }
 
-void sync_top(char* synced, uint* i, incpart* part)
+void sync_top(char* synced, size_t* i, incpart* part)
 {
 	/*
 		add remaining chars to top 
@@ -124,7 +124,7 @@ void sync_top(char* synced, uint* i, incpart* part)
 	*/
     (*i)++;
 
-    for (uint c = 0; synced[c] != '\0'; c++)
+    for (size_t c = 0; synced[c] != '\0'; c++)
     {
         if (*i + 1 >= (*part).topbuffer_size)
         {
@@ -146,11 +146,11 @@ void sync_top(char* synced, uint* i, incpart* part)
     (*part).top[*i + 1] = '\0';
 }
 
-void get_bottom(char* rf, uint start, uint stop, incpart* part)
+void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
 {
-    uint l = 0;
+    size_t l = 0;
 
-    for (uint c = start + 1; c < stop; c++)
+    for (size_t c = start + 1; c < stop; c++)
     {
         if (l + 1 >= (*part).bottombuffer_size)
         {
@@ -183,7 +183,7 @@ typedef struct
 	bool commentline_key;
 	bool blockcomment_key;
 
-	uint escape_count;
+	size_t escape_count;
 } 
 _key;
 
@@ -248,13 +248,13 @@ void analyzer(char* converted, incpart* part, _key *key)
 {
 	root_file = open_buffer(converted, &rf_counter);
 	char* prep_buffer = smalloc(256);
-	uint pb_size = 0;
+	size_t pb_size = 0;
 
 	(*part).top = smalloc((*part).topbuffer_size);
 	(*part).middle = smalloc((*part).middlebuffer_size);
 	(*part).bottom = smalloc((*part).bottombuffer_size);
 
-	for (uint i = 0; i < rf_counter; i++)
+	for (size_t i = 0; i < rf_counter; i++)
 	{
 	    if (i + 1 >= (*part).topbuffer_size)
 	    {
@@ -305,7 +305,7 @@ void analyzer(char* converted, incpart* part, _key *key)
 			sync_top(result, &i, part);
 			open_middlefile(result, part);
 			get_bottom(root_file, i, rf_counter, part);	
-			uint new_size = strlen((*part).top) +
+			size_t new_size = strlen((*part).top) +
 			                  strlen((*part).middle) +
 			                  strlen((*part).bottom) + 1;
 
@@ -326,7 +326,7 @@ void analyzer(char* converted, incpart* part, _key *key)
 typedef struct
 {
 	char* file_name;
-	uint line;
+	size_t line;
 }
 dpfile_layer;
 
@@ -334,12 +334,12 @@ char* diagnostic_mark;
 
 void diagnostic_marker(char* rf_path, _key* key)
 {
-	uint dpb_size = 128;
-	uint dpb_counter = 0;
+	size_t dpb_size = 128;
+	size_t dpb_counter = 0;
 	char* dp_buffer = smalloc(dpb_size * sizeof(char));
 
-	uint layer_size = 128;
-	uint layer_point = 0;
+	size_t layer_size = 128;
+	size_t layer_point = 0;
 	dpfile_layer* layer = smalloc(layer_size * sizeof(dpfile_layer));
 
 	(*key).delimiter_key = 0;
@@ -353,7 +353,7 @@ void diagnostic_marker(char* rf_path, _key* key)
 	diagnostic_mark = smalloc(1);
 	diagnostic_mark[0] = '\0';
 
-	for (uint i = 0; root_file[i] != '\0'; i++)
+	for (size_t i = 0; root_file[i] != '\0'; i++)
 	{
 		if (dpb_counter + 1 >= dpb_size)
 		{
@@ -437,7 +437,7 @@ void diagnostic_marker(char* rf_path, _key* key)
 
 			if (result == NULL)
 			{
-				for (uint c = 1; c <= layer_point; c++)
+				for (size_t c = 1; c <= layer_point; c++)
 					free(layer[c].file_name);
 
 				free(layer);
@@ -451,7 +451,7 @@ void diagnostic_marker(char* rf_path, _key* key)
 		}
 	}
 
-	for (uint c = 1; c <= layer_point; c++)
+	for (size_t c = 1; c <= layer_point; c++)
 		free(layer[c].file_name);
 
 	free(layer);

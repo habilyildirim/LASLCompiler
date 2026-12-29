@@ -25,11 +25,11 @@
 
 FILE* llvm;
 IR* tmp_buffer;
-uint tmpbuffer_counter = 0;
+size_t tmpbuffer_counter = 0;
 
 char* get_tmptype(char* tmp_name)
 {
-	for (uint i = 0; i < tmpbuffer_counter; i++)
+	for (size_t i = 0; i < tmpbuffer_counter; i++)
 	{
 		if (strcmp(tmp_buffer[i].tmp.name, tmp_name) == 0)
 			return tmp_buffer[i].tmp.type;
@@ -40,7 +40,7 @@ char* get_tmptype(char* tmp_name)
 
 bool get_tmplokey(char* tmp_name)
 {
-	for (uint i = 0; i < tmpbuffer_counter; i++)
+	for (size_t i = 0; i < tmpbuffer_counter; i++)
 	{
 		if (strcmp(tmp_buffer[i].tmp.name, tmp_name) == 0)
 			return tmp_buffer[i].tmp.lo_key;
@@ -199,7 +199,7 @@ void generate_bin(char* out)
 
 typedef struct
 {
-	uint order;
+	size_t order;
 	char* type;
 	char* byte;
 }
@@ -220,7 +220,7 @@ int get_torder(char* type)
 	if (type == NULL)
 		return -1; 
 
-	for (uint i = 0; i != TYPE_ORDER_SIZE; i++)
+	for (size_t i = 0; i != TYPE_ORDER_SIZE; i++)
 	{
 		if (strcmp(_type_order[i].type, type) == 0)
 			return _type_order[i].order;
@@ -234,7 +234,7 @@ char* get_tbyte(char* type)
 	if (type == NULL)
 		return NULL;
 
-	for (uint i = 0; i != TYPE_ORDER_SIZE; i++)
+	for (size_t i = 0; i != TYPE_ORDER_SIZE; i++)
 	{
 		if (strcmp(_type_order[i].type, type) == 0)
 			return _type_order[i].byte;
@@ -247,21 +247,21 @@ void parse_ir()
 {
 	tmp_buffer = malloc(sizeof(IR) * 2);
 
-	uint storecast_counter = 0;
-	uint returncast_counter = 0;
-	uint negcast_counter = 0;
-	uint leftcast_counter = 0;
-	uint rightcast_counter = 0;
-	uint jumpcast_counter = 0;
-	uint callcast_counter = 0;
-	uint ptr_counter = 0;
+	size_t storecast_counter = 0;
+	size_t returncast_counter = 0;
+	size_t negcast_counter = 0;
+	size_t leftcast_counter = 0;
+	size_t rightcast_counter = 0;
+	size_t jumpcast_counter = 0;
+	size_t callcast_counter = 0;
+	size_t ptr_counter = 0;
 
 	bool leftcast_key = 0;
 	bool rightcast_key = 0;
 
 	bool scope = 0;
 	char* current_functype = NULL;
-	for (uint i = 0; i < ir_counter; i++)
+	for (size_t i = 0; i < ir_counter; i++)
 	{
 		switch (ir[i].type)
 		{
@@ -284,7 +284,7 @@ void parse_ir()
 				}
 
 				// Handle args
-				for (uint c = 0; c < ir[i].func.argc; c++)
+				for (size_t c = 0; c < ir[i].func.argc; c++)
 				{
 					if (c != 0)
 						fprintf(llvm, " ");
@@ -535,12 +535,12 @@ void parse_ir()
 						call_args;
 						call_args* call_arg = NULL;
 
-						for (uint c = 0; c < ir[i].tmp.argc; c++)
+						for (size_t c = 0; c < ir[i].tmp.argc; c++)
 						{
 							call_arg = srealloc(call_arg, sizeof(call_args) * (c + 1));
-							uint current_order = get_torder(ir[i].tmp.args[c].type);							
+							size_t current_order = get_torder(ir[i].tmp.args[c].type);							
 							char* value_type = get_tmptype(ir[i].tmp.args[c].name);
-							uint value_order = get_torder(value_type);
+							size_t value_order = get_torder(value_type);
 							char* callcast = NULL;
 
 							if (current_order > value_order)
@@ -567,7 +567,7 @@ void parse_ir()
 						}
 
 						fprintf(llvm, "%%%s = call %s @%s(", ir[i].tmp.name, ir[i].tmp.type, ir[i].tmp.callee);
-						for (uint c = 0; ir[i].tmp.argc != 0 && c < ir[i].tmp.argc; c++)
+						for (size_t c = 0; ir[i].tmp.argc != 0 && c < ir[i].tmp.argc; c++)
 						{
 							if (c < ir[i].tmp.argc - 1)
 							{

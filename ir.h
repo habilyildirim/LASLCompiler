@@ -67,7 +67,7 @@ typedef struct
 
 			// for call node
 			char* callee;
-			uint argc;
+			size_t argc;
 			arg* args;
 		}
 		tmp;
@@ -76,7 +76,7 @@ typedef struct
 		{
 			char* name;
 			char* type;
-			uint argc;
+			size_t argc;
 			arg* args;
 		}
 		func;
@@ -115,7 +115,7 @@ typedef struct
 		struct
 		{
 			char* callee;
-			uint argc;
+			size_t argc;
 			arg* args;
 		}
 		null_call;
@@ -131,7 +131,8 @@ typedef struct
 IR;
 
 extern IR* ir;
-extern uint ir_counter;
+extern size_t ir_counter;
+
 void ir_main();
 
 #endif

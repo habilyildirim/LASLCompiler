@@ -141,17 +141,17 @@ typedef struct
 	char value[256];
 
 	char* file;
-	uint line;
-	uint column;
+	size_t line;
+	size_t column;
 }
 _token;
 
 extern _token* tokens;
-extern uint tokens_counter;
+extern size_t tokens_counter;
 
 extern char* diagnostic_srcfile;
 
-void lexer_main(char* sourcefile_buffer, uint sf_counter, char* sourcefile_path);
-void print_tokens(uint ex);
+void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_path);
+void print_tokens(size_t ex);
 
 #endif

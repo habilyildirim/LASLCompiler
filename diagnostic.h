@@ -75,15 +75,15 @@ typedef enum
 CODEGEN_LAYER_ERROR_TYPE;
 
 void cli_error(const char* error_out);
-void prep_error(const char* source_file, const uint line,
-				const uint column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE);
+void prep_error(const char* source_file, const size_t line,
+				const size_t column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE);
 
-void semantic_error(const char* source_file, const uint line, const uint column, const char* scope, const uint scpline,
-					const uint scpcolumn, const char* argument, const SEMANTIC_LAYER_ERROR_TYPE ERROR_TYPE);
+void semantic_error(const char* source_file, const size_t line, const size_t column, const char* scope, const size_t scpline,
+					const size_t scpcolumn, const char* argument, const SEMANTIC_LAYER_ERROR_TYPE ERROR_TYPE);
 
-void lexer_error(const uint line, const uint column, const LEXER_LAYER_ERROR_TYPE ERROR_TYPE);
-void parser_error(const uint line, const uint column, const PARSER_LAYER_ERROR_TYPE ERROR_TYPE);
-void ir_error(const uint line, const uint column, const IR_LAYER_ERROR_TYPE ERROR_TYPE);
-void codegen_error(const uint line, const uint column, const CODEGEN_LAYER_ERROR_TYPE ERROR_TYPE);
+void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR_TYPE ERROR_TYPE);
+void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERROR_TYPE ERROR_TYPE);
+void ir_error(const size_t line, const size_t column, const IR_LAYER_ERROR_TYPE ERROR_TYPE);
+void codegen_error(const size_t line, const size_t column, const CODEGEN_LAYER_ERROR_TYPE ERROR_TYPE);
 
 #endif

@@ -31,9 +31,9 @@
 #define VERSION "LASL Version - Under\n"
 arg_flags arg_flagref;
 
-void parse_arg(uint argc, char** argv, char* *source, char* *output_name)
+void parse_arg(size_t argc, char** argv, char* *source, char* *output_name)
 {
-	for (uint i = 0; i < argc - 1; i++)
+	for (size_t i = 0; i < argc - 1; i++)
 	{
 		if (strcmp(argv[i], "--Compile") == 0 || strcmp(argv[i], "-c") == 0)
 			(*source) = argv[i + 1];

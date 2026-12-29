@@ -26,7 +26,7 @@
 #define _operators _token_type
 #define _dtype _token_type
 
-void overflow_control(const uint c, PARSER_LAYER_ERROR_TYPE err)
+void overflow_control(const size_t c, PARSER_LAYER_ERROR_TYPE err)
 {
 	if (c >= tokens_counter)
 		parser_error(tokens[c - 1].line, tokens[c - 1].column, err);
@@ -59,9 +59,9 @@ int get_precedence(_token t)
 }
 
 EXPR* parse_expression
-(uint *i, int precedence);
+(size_t *i, int precedence);
 
-EXPR* parse_primary(uint *i)
+EXPR* parse_primary(size_t *i)
 {
 	overflow_control(*i, WRONG_EXPRESSION);
     _token tok = tokens[*i];
@@ -106,7 +106,7 @@ EXPR* parse_primary(uint *i)
         	(*i)++;
 
         	EXPR** args = NULL;
-        	int arg_count = 0;
+        	size_t arg_count = 0;
 
         	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
         	{
@@ -138,7 +138,7 @@ EXPR* parse_primary(uint *i)
     	{
         	(*i)++;
         	EXPR** dims = NULL;
-        	int dim_count = 0;
+        	size_t dim_count = 0;
 
         	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_LBRACKET)
         	{
@@ -188,7 +188,7 @@ EXPR* parse_primary(uint *i)
 	parser_error(tok.line, tok.column, WRONG_EXPRESSION);
 }
 
-EXPR* parse_expression(uint *i, int precedence)
+EXPR* parse_expression(size_t *i, int precedence)
 {
     EXPR* left = parse_primary(&(*i));
 
@@ -198,7 +198,7 @@ EXPR* parse_expression(uint *i, int precedence)
     {
         _token tok_op = tokens[*i];
         char* op = sstrdup(tok_op.value);
-        uint op_prec = get_precedence(tok_op);
+        size_t op_prec = get_precedence(tok_op);
         (*i)++;
         
         EXPR* right = parse_expression(i, op_prec + 1);
@@ -233,7 +233,7 @@ void free_expr(EXPR* e)
             free((*e).literal);
             break;
         case NODE_CALL:
-            for (uint i = 0; i < (*e).call.argc; i++)
+            for (size_t i = 0; i < (*e).call.argc; i++)
                 free_expr((*e).call.args[i]);
         default:
             break;
@@ -242,7 +242,7 @@ void free_expr(EXPR* e)
     free(e);
 }
 
-AST parse_include(uint *i, uint c)
+AST parse_include(size_t *i, size_t c)
 {
 	AST result;
 
@@ -257,7 +257,7 @@ AST parse_include(uint *i, uint c)
 	return result;
 }
 
-AST parse_macro(uint *i, uint c)
+AST parse_macro(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -293,7 +293,7 @@ AST parse_macro(uint *i, uint c)
 	return result;
 }
 
-AST parse_var(uint *i, uint c)
+AST parse_var(size_t *i, size_t c)
 {
 	AST result;
 	result.type = VAR;
@@ -312,7 +312,7 @@ AST parse_var(uint *i, uint c)
 	{
 		EXPR** dims = NULL;
 		(*i)++;
-		int dim_count = 0;
+		size_t dim_count = 0;
 
 		for (;(*i) < tokens_counter; (*i)++)
 		{
@@ -358,7 +358,7 @@ AST parse_var(uint *i, uint c)
 	return result;
 }
 
-AST parse_assignment(uint *i, uint c)
+AST parse_assignment(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -374,7 +374,7 @@ AST parse_assignment(uint *i, uint c)
 	return result;
 }
 
-AST parse_call(uint *i, uint c)
+AST parse_call(size_t *i, size_t c)
 {
 	AST result;
 
@@ -388,7 +388,7 @@ AST parse_call(uint *i, uint c)
 	result.call.argc = (*inner_ast).call.argc;
 	result.call.args = NULL;
 	
-	for (uint j = 0; j < (*inner_ast).call.argc; j++)
+	for (size_t j = 0; j < (*inner_ast).call.argc; j++)
 	{
 		result.call.args = srealloc(result.call.args, sizeof(EXPR*) * (j + 1));
 		result.call.args[j] = (*inner_ast).call.args[j];
@@ -400,7 +400,7 @@ AST parse_call(uint *i, uint c)
 	return result;
 }
 
-AST parse_return(uint *i, uint c)
+AST parse_return(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -417,7 +417,7 @@ AST parse_return(uint *i, uint c)
 	return result;
 }
 
-AST parse_jumper(uint *i, uint c)
+AST parse_jumper(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -449,7 +449,7 @@ AST parse_jumper(uint *i, uint c)
 	return result;
 }
 
-AST parse_label(uint *i, uint c)
+AST parse_label(size_t *i, size_t c)
 {
 	AST result;
 
@@ -465,12 +465,12 @@ AST parse_label(uint *i, uint c)
 }
 
 AST* ast;
-uint ast_counter = 0;
+size_t ast_counter = 0;
 char* scope;
-uint scope_line = 0;
-uint scope_column = 0;
+size_t scope_line = 0;
+size_t scope_column = 0;
 
-AST parse_function(uint *i, uint c)
+AST parse_function(size_t *i, size_t c)
 {
 	AST result;
 
@@ -498,7 +498,7 @@ AST parse_function(uint *i, uint c)
 	/* PARSE FUNCTION PARAMETERS */
 
 	result.function.args = NULL;
-	uint argc = 0;
+	size_t argc = 0;
 
 	while (tokens[*i].token_type != SYMBOL_RPAREN)
 	{
@@ -552,7 +552,7 @@ void parser_main()
 	scope = smalloc(255);
 	strcpy(scope, "global");
 
-	for (uint i = 0; i < tokens_counter; i++)
+	for (size_t i = 0; i < tokens_counter; i++)
 	{
 		// If brace is closed then clean the scope.
 		if (strcmp(scope, "global") != 0 && tokens[i].token_type == SYMBOL_RBRACE)
@@ -563,8 +563,8 @@ void parser_main()
 
 		/* PARSE DATA TYPE */
 
-		const uint tmp_line = tokens[i].line;
-		const uint tmp_column = tokens[i].column;
+		const size_t tmp_line = tokens[i].line;
+		const size_t tmp_column = tokens[i].column;
 
 		if (tokens[i].token_group == DTYPE)
 		{	
@@ -588,7 +588,7 @@ void parser_main()
 		{
 			char* var_name = tokens[i].value;
 			EXPR** dims = NULL;
-			uint dim_count = 0;
+			size_t dim_count = 0;
 			bool dim_key = 0;
 
 			if (tokens[i + 1].token_type == SYMBOL_LBRACKET)

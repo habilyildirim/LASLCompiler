@@ -24,20 +24,20 @@
 #include "diagnostic.h"
 
 AST* var_buffer;
-uint var_counter = 0;
+size_t var_counter = 0;
 char* current_scope = NULL;
 
 AST* function_buffer;
-uint function_counter = 0;
+size_t function_counter = 0;
 
 AST* label_buffer;	
-uint label_counter = 0;
+size_t label_counter = 0;
 
 int definiton_control(const char* type, const AST current)
 {
 	if (strcmp(type, "var") == 0)
 	{
-		for (uint i = 0; i < var_counter; i++)
+		for (size_t i = 0; i < var_counter; i++)
 		{
 			if (strcmp(current.var.name, var_buffer[i].var.name) == 0 && 
 				(strcmp(current.scope, var_buffer[i].scope) == 0 || 
@@ -45,7 +45,7 @@ int definiton_control(const char* type, const AST current)
 				return i;
 		}
 
-		for (uint i = 0; i < function_counter; i++)
+		for (size_t i = 0; i < function_counter; i++)
 		{
 			if (strcmp(current.var.name, function_buffer[i].function.name) == 0 &&
 				strcmp(current.scope, "global") == 0)
@@ -55,14 +55,14 @@ int definiton_control(const char* type, const AST current)
 
 	if (strcmp(type, "function") == 0)
 	{
-		for (uint i = 0; i < function_counter; i++)
+		for (size_t i = 0; i < function_counter; i++)
 		{
 			if (strcmp(current.function.name, 
 				function_buffer[i].function.name) == 0)
 				return i;
 		}
 
-		for (uint i = 0; i < var_counter; i++)
+		for (size_t i = 0; i < var_counter; i++)
 		{
 			if (strcmp(current.function.name, var_buffer[i].var.name) == 0 &&
 				strcmp(var_buffer[i].scope, "global") == 0)
@@ -72,7 +72,7 @@ int definiton_control(const char* type, const AST current)
 
 	if (strcmp(type, "label") == 0)
 	{
-		for (uint i = 0; i < label_counter; i++)
+		for (size_t i = 0; i < label_counter; i++)
 		{
 			if (strcmp(current.label.name, label_buffer[i].label.name) == 0 && 
 				strcmp(current.scope, label_buffer[i].scope) == 0)
@@ -83,7 +83,7 @@ int definiton_control(const char* type, const AST current)
 	return -1;
 }
 
-int is_int(const char* dt)
+bool is_int(const char* dt)
 {
 	if (strcmp(dt, "binary") == 0 ||
 		strcmp(dt, "integer") == 0 ||
@@ -102,7 +102,7 @@ int is_int(const char* dt)
 void expr_control(AST ast_root, const char* data_type, EXPR* e)
 {
 	AST ref;
-	int index;
+	int index = 0;
 
     switch ((*e).type)
     {
@@ -197,7 +197,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             	if ((*e).call.argc == 0)
             		break;
 
-            	for (uint i = 0; i < (*e).call.argc; i++)
+            	for (size_t i = 0; i < (*e).call.argc; i++)
             	{
             		if ((*e).call.args[i] != NULL)
             		{
@@ -234,7 +234,7 @@ void semantic_main()
 	label_buffer = smalloc(sizeof(AST) * 2);
 	bool main_key = 0;
 
-	for (uint i = 0; i < ast_counter; i++)
+	for (size_t i = 0; i < ast_counter; i++)
 	{
 		int index = 0;
 
@@ -285,7 +285,7 @@ void semantic_main()
 				if (definiton_control("label", jumper_ref) > -1)
 					break;
 
-				for (uint c = i;;c++)
+				for (size_t c = i;;c++)
 				{
 					if (ast[c].type == LABEL && strcmp(ast[c].label.name, ast[i].jumper.label) == 0)
 						break;
@@ -326,7 +326,7 @@ void semantic_main()
 				if (strcmp(ast[i].function.name, "main") == 0)
 					main_key = 1;
 					
-				for (uint l = 0; l < ast[i].function.argc; l++)
+				for (size_t l = 0; l < ast[i].function.argc; l++)
 				{
 					AST function_ref;
 					function_ref.scope = ast[i].scope;
@@ -430,7 +430,7 @@ void semantic_main()
 					break;
 
 				// Args type control
-				for (uint c = 0; c < ast[i].call.argc; c++)
+				for (size_t c = 0; c < ast[i].call.argc; c++)
 				{
 					const char* type = function_buffer[index].function.args[c].type;
 

@@ -4,18 +4,18 @@
 #include <limits.h>
 #include <string.h>
 
-uint tmp_counter = 0;
-uint irlabel_counter = 0;
+size_t tmp_counter = 0;
+size_t irlabel_counter = 0;
 
 IR* ir = NULL;
-uint ir_counter = 0;
+size_t ir_counter = 0;
 
 char* general_scope = NULL;
 IR current_func;
 
 bool is_arg(char* arg)
 {
-	for (uint c = 0; c < current_func.func.argc; c++)
+	for (size_t c = 0; c < current_func.func.argc; c++)
 	{
 		if (strcmp(current_func.func.args[c].name, arg) == 0)
 			return 1;
@@ -77,11 +77,11 @@ void emit_tmp_singleop(OP_TYPE optype, char* type, char* name, char* left, char*
 	ir_counter++;
 }
 
-void emit_call(char* tmp, char* callee, char* type, arg* args, uint argc)
+void emit_call(char* tmp, char* callee, char* type, arg* args, size_t argc)
 {
 	arg* args_val = smalloc(sizeof(arg) * argc);
 
-	for (uint i = 0; i < argc; i++)
+	for (size_t i = 0; i < argc; i++)
 	{
 		if (is_arg(args[i].name))
 		{
@@ -183,7 +183,7 @@ void emit_store(char* var_name, char* type, char* value, char* size, bool global
 
 bool is_local(char* var_name)
 {
-	for (uint i = 0; i < ir_counter; i++)
+	for (size_t i = 0; i < ir_counter; i++)
 	{
 		if (ir[i].type == TYPE_ALLOCATE)
 		{
@@ -200,7 +200,7 @@ bool is_local(char* var_name)
 
 char* get_vartype(char* var_name)
 {
-	for (uint i = 0; i < var_counter; i++)
+	for (size_t i = 0; i < var_counter; i++)
 	{
 		if (strcmp(var_buffer[i].var.name, var_name) == 0 && 
 			(strcmp(var_buffer[i].scope, general_scope) == 0 || strcmp(var_buffer[i].scope, "global") == 0))
@@ -212,7 +212,7 @@ char* get_vartype(char* var_name)
 
 char* get_functype(char* function_name)
 {
-	for (uint i = 0; i < function_counter; i++)
+	for (size_t i = 0; i < function_counter; i++)
 	{
 		if (strcmp(function_buffer[i].var.name, function_name) == 0)
 			return function_buffer[i].var.type;
@@ -221,13 +221,13 @@ char* get_functype(char* function_name)
 	return NULL;
 }
 
-char* get_argtype(char* function_name, uint index)
+char* get_argtype(char* function_name, size_t index)
 {
-	for (uint i = 0; i < function_counter; i++)
+	for (size_t i = 0; i < function_counter; i++)
 	{
 		if (strcmp(function_buffer[i].var.name, function_name) == 0)
 		{
-			uint c = 0;
+			size_t c = 0;
 			for (;c != index; c++){}
 			return function_buffer[i].function.args[c].type;
 		}
@@ -262,7 +262,7 @@ typedef struct
 {
 	char* name;
 	EXPR** dims;
-	uint dimc; 
+	size_t dimc; 
 }
 array;
 char* use_array(array ary);
@@ -519,7 +519,7 @@ char* expr(EXPR* e)
 			arg* args = smalloc(sizeof(arg) * (*e).call.argc);
 			char* type = get_functype((*e).call.callee);
 
-			for (uint i = 0; i < (*e).call.argc; i++)
+			for (size_t i = 0; i < (*e).call.argc; i++)
 			{
 				args[i].name = expr((*e).call.args[i]);
 				args[i].type = get_argtype((*e).call.callee, i);
@@ -527,7 +527,7 @@ char* expr(EXPR* e)
 			fprintf(ir_source, "tmp t%d %s call %s", tmp_counter, type, (*e).call.callee);
 
 			fprintf(ir_source, "(");
-			for (uint i = 0; i < (*e).call.argc; i++)
+			for (size_t i = 0; i < (*e).call.argc; i++)
 				fprintf(ir_source, " %s:%s", args[i].name, args[i].type);
 			fprintf(ir_source, ")\n");
 
@@ -544,10 +544,10 @@ char* expr(EXPR* e)
 
 char* use_array(array ary)
 {
-	uint index_counter = 1;
+	size_t index_counter = 1;
 	char* size = NULL;
 
-	for (uint c = 0; c != ary.dimc; c++)
+	for (size_t c = 0; c != ary.dimc; c++)
 	{
 		char* current = expr(ary.dims[c]);
 
@@ -597,7 +597,7 @@ void ir_main()
 	ir_source = fopen("laslir.sir", "wr");
 
 	bool return_key = 1;
-	for (uint i = 0; i < ast_counter; i++)
+	for (size_t i = 0; i < ast_counter; i++)
 	{
 		switch (ast[i].type)
 		{
@@ -621,7 +621,7 @@ void ir_main()
 				IR arg_addr;
 				memset(&arg_addr, 0, sizeof(IR));
 				arg_addr.func.args = smalloc(sizeof(arg) * ast[i].function.argc);
-				uint l = 0;
+				size_t l = 0;
 				for (;l < ast[i].function.argc; l++)
 				{
 					fprintf(ir_source, " %s:%s", ast[i].function.args[l].name,
@@ -648,7 +648,7 @@ void ir_main()
 				general_scope = ast[i].function.name;
 				ir_counter++;
 
-				for (uint c = 0; c < l; c++)
+				for (size_t c = 0; c < l; c++)
 				{
 					fprintf(ir_source, "alloc %s %s\n", arg_addr.func.args[c].name,
 						arg_addr.func.args[c].type);
@@ -669,7 +669,7 @@ void ir_main()
 				arg* args = smalloc(sizeof(arg) * ast[i].call.argc);
 				char* type = get_functype(ast[i].call.callee);
 
-				for (uint i = 0; i < ast[i].call.argc; i++)
+				for (size_t i = 0; i < ast[i].call.argc; i++)
 				{
 					args[i].name = expr(ast[i].call.args[i]);
 					args[i].type = get_argtype(ast[i].call.callee, i);
@@ -677,7 +677,7 @@ void ir_main()
 				fprintf(ir_source, "tmp t%d %s call %s", tmp_counter, type, ast[i].call.callee);
 
 				fprintf(ir_source, "(");
-				for (uint i = 0; i < ast[i].call.argc; i++)
+				for (size_t i = 0; i < ast[i].call.argc; i++)
 					fprintf(ir_source, " %s:%s", args[i].name, args[i].type);
 				fprintf(ir_source, ")\n");
 
@@ -707,7 +707,7 @@ void ir_main()
 				}
 
 				char* tmp_dim = NULL;
-				for (uint c = 0; ast[i].var.dim_key && c != ast[i].var.dimc; c++)
+				for (size_t c = 0; ast[i].var.dim_key && c != ast[i].var.dimc; c++)
 				{
 					char* current = expr(ast[i].var.dims[c]);
 

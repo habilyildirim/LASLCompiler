@@ -59,7 +59,7 @@ typedef struct EXPR
         {
             char* callee;
             struct EXPR** args;
-            uint argc;
+            size_t argc;
         }
         call;
 
@@ -67,7 +67,7 @@ typedef struct EXPR
         {
             char* name;
             struct EXPR** dims;
-            uint dimc;
+            size_t dimc;
         }
         array;
     };
@@ -77,13 +77,13 @@ EXPR;
 typedef struct
 {
 	_AST_TYPE type;
-	uint seq;
+	size_t seq;
 
-	uint line;
-	uint column;
+	size_t line;
+	size_t column;
 
-	uint scpline;
-	uint scpcolumn;
+	size_t scpline;
+	size_t scpcolumn;
 	char* scope;
 
 	union
@@ -111,7 +111,7 @@ typedef struct
 			char* type;
 			char* name;
 			struct var* args;
-			uint argc;
+			size_t argc;
 		}
 		function;
 
@@ -119,7 +119,7 @@ typedef struct
 		{
             char* callee;
             struct EXPR** args;
-            uint argc;
+            size_t argc;
 		}
 		call;
 
@@ -150,7 +150,7 @@ typedef struct
 
 			bool dim_key;
 			struct EXPR** dims;
-			uint dimc;
+			size_t dimc;
 		}
 		var;
 
@@ -162,7 +162,7 @@ typedef struct
 
 			bool dim_key;
 			struct EXPR** dims;
-			uint dimc;
+			size_t dimc;
 		}
 		assignment;
 	};
@@ -170,7 +170,7 @@ typedef struct
 AST;
 
 extern AST* ast;
-extern uint ast_counter;
+extern size_t ast_counter;
 
 void parser_main();
 
