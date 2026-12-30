@@ -1,0 +1,41 @@
+func int32 main()
+{
+	int32 sum = 0;
+	int32 i = 1;
+
+	:sum_loop
+		sum = sum + i;
+		i = i + 1;
+		int1 c1 = (i < 6);
+	jmp (c1 == 1) sum_loop;
+
+	int32 count = 0;
+	int32 x = 0;
+	int32 y = 0;
+
+	:outer
+		y = 0;
+		:inner
+			count = count + 1;
+			y = y + 1;
+			int1 c2 = (y < 4);
+		jmp (c2 == 1) inner;
+
+		x = x + 1;
+		int1 c3 = (x < 3);
+	jmp (c3 == 1) outer;
+
+	int32 r = sum + count;
+
+	int1 taken = (r == 27);
+	jmp (taken == 1) skip;
+	r = r + 1000;
+	:skip
+
+	int1 not_taken = (r == 0);
+	jmp (not_taken == 1) end;
+	r = r + 7;
+	:end
+
+	return r;
+}

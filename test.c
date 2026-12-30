@@ -8,7 +8,7 @@ void print_tokens(size_t ex)
 {
 	for (size_t i = 0; i < tokens_counter; i++)
 	{
-		printf("%d %s line->%d column->%d\n",
+		printf("%zu %s line->%zu column->%zu\n",
 			i,
 			tokens[i].value,
 			tokens[i].line,
@@ -83,37 +83,28 @@ void print_ast(size_t ex)
 	{
 		switch (ast[i].type)
 		{
-			case MACRO:
-				printf("AST %d - MACRO \n", i);
-				printf("	->MACRO NAME; %s\n", ast[i].macro.name);
-				printf("	->MACRO VALUE; %s\n", ast[i].macro.value);
-				break;
-	  		case INCLUDE:
-				printf("AST %d - INCLUDE \n", i);
-				printf("	->LIB; %s\n", ast[i].include.lib);
-				break;
 			case FUNCTION:
-				printf("AST %d - FUNCTION \n", i);
+				printf("AST %zu - FUNCTION \n", i);
 				printf("	->FUNCTION TYPE; %s\n", ast[i].function.type);
 				printf("	->FUNCTION NAME; %s\n", ast[i].function.name);
-				printf("	->ARGC; %d\n", ast[i].function.argc);
+				printf("	->ARGC; %zu\n", ast[i].function.argc);
 				break;
 			case CALL:
-				printf("AST %d - CALL \n", i);
+				printf("AST %zu - CALL \n", i);
 				printf("	->CALL NAME; %s\n", ast[i].call.callee);
-				printf("	->ARGC; %d\n", ast[i].call.argc);
+				printf("	->ARGC; %zu\n", ast[i].call.argc);
 				printf("	->ARGS -> \n");
 
 				for (size_t j = 0; j < ast[i].call.argc; j++)
 				{
-					printf("		ARG %d ", j);
+					printf("		ARG %zu ", j);
 					print_expr(ast[i].call.args[j]);
 					printf("\n");
 				}
 
 				break;
 			case VAR:
-				printf("AST %d - VARIABLE \n", i);
+				printf("AST %zu - VARIABLE \n", i);
 				printf("	->VAR TYPE; %s\n", ast[i].var.type);
 				printf("	->VAR NAME; %s\n", ast[i].var.name);
 				printf("	->VAR VALUE; "); 
@@ -133,7 +124,7 @@ void print_ast(size_t ex)
 				printf(")\n");
 				break;
 			case UVAR:
-				printf("AST %d - UNSIGNED VARIABLE \n", i);
+				printf("AST %zu - UNSIGNED VARIABLE \n", i);
 				printf("	->VAR TYPE; %s\n", ast[i].var.type);
 				printf("	->VAR NAME; %s\n", ast[i].var.name);
 				printf("	->VAR VALUE; ");
@@ -153,7 +144,7 @@ void print_ast(size_t ex)
 				printf(")\n");
 				break;
 			case PARSE_ASSIGNMENT:
-				printf("AST %d - ASSIGNMENT \n", i);
+				printf("AST %zu - ASSIGNMENT \n", i);
 				printf("	->VAR TYPE; %s\n", ast[i].assignment.name);
 				printf("	->VAR VALUE; ");
 				print_expr(ast[i].assignment.value);
@@ -170,20 +161,20 @@ void print_ast(size_t ex)
 				printf(")\n");
 				break;
 			case JUMPER:
-				printf("AST %d - JUMPER \n", i);
+				printf("AST %zu - JUMPER \n", i);
 				printf("	->CONDITION; ");
 				print_expr(ast[i].jumper.condition);
 				printf("\n");
 				printf("	->LABEL; %s\n", ast[i].jumper.label);
 				break;
 			case RETURN:
-				printf("AST %d - RETURN \n", i);
+				printf("AST %zu - RETURN \n", i);
 				printf("	->RETURN VALUE; ");
 				print_expr(ast[i]._return.value);
 				printf("\n");
 				break;
 			case LABEL:
-				printf("AST %d - LABEL \n", i);
+				printf("AST %zu - LABEL \n", i);
 				printf("	->NAME; %s\n", ast[i].label.name);
 				break;
 			default:
@@ -191,7 +182,7 @@ void print_ast(size_t ex)
 
 		printf("	->SCOPE; %s \n", ast[i].scope);
 	}
-	printf("AST COUNTER; %d\n\n", ast_counter);
+	printf("AST COUNTER; %zu\n\n", ast_counter);
 
 	if (ex)
 		exit(0);

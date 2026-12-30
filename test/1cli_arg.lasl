@@ -1,9 +1,0 @@
-function i32 test(i32 s)
-{
-	return s;
-}
-
-function i32 main()
-{
-	return test(argc);
-}

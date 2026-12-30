@@ -1,6 +1,0 @@
-func int32 cc()
-{
-	int32 test = 0;
-	return 1;
-}
-@

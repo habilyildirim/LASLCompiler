@@ -18,39 +18,16 @@
 
 */
 
-#include "preprocessor.h"
-#include "../diagnostic.h"
 #include <time.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <stdint.h>
 
-/*
-	top holds chars from the start of 
-	the root file up to the include point
-
-	middle holds chars from the include 
-	point to the end of the included file
-
-	bottom: holds chars from the end of the 
-	included file to the end of the root file
-*/
-
-// Include parts
-typedef struct
-{
-	char* top;
-	char* middle;
-	char* bottom;
-
-	size_t topbuffer_size;
-	size_t middlebuffer_size;
-	size_t bottombuffer_size;
-
-	size_t incfile_size;
-}
-incpart;
+#include "preprocessor.h"
+#include "include.h"
+#include "define.h"
+#include "../diagnostic.h"
 
 char* root_file;
 size_t rf_counter = 0;
@@ -60,121 +37,6 @@ static bool is_whitespace(char c)
     return c == '\t' || 
     	   c == '\n' ||
     	   c == ' ';
-}
-
-static char* trim_string(char* str)
-{
-    if (str == NULL)
-        return NULL;
-
-    while (isspace((unsigned char)*str))
-    	str++;
-    if (*str == '"' || *str == '\'')
-    	str++;
-
-    char* end = str + strlen(str);
-    
-	while (end > str && isspace((unsigned char)*(end - 1)))
-		end--;
-	if (end > str && (*(end - 1) == '"' || *(end - 1) == '\''))
-		end--;
-
-    *end = '\0';
-    return str;
-}
-
-static void open_middlefile(char* path, incpart* part)
-{
-	char* tmp_path = trim_string(path);
-	(*part).middle = open_buffer(tmp_path, &(*part).incfile_size);
-
-	if (strlen((*part).middle) < 2 ||
-	    (*part).middle[strlen((*part).middle) - 2] != '@')
-	    prep_error(path, 0, 0, END_SYMBOL);
-}
-
-static char* PPparse_include(char* rf, size_t rf_counter, size_t i)
-{
-    size_t start = i + 1;
-
-    for (++i; i < rf_counter && rf[i] == ' '; i++);
-    if (i >= rf_counter || rf[i] != '"')
-    	return NULL;
-
-    for (++i; i < rf_counter && rf[i] != '"'; i++);
-    if (i >= rf_counter)
-    	return NULL;
-
-    size_t end = i;
-    size_t length = end - start + 1;
-    size_t ft_size = 128;
-    while (length + 1 > ft_size)ft_size *= 2;
-
-    char* for_top = smalloc(ft_size);
-    memcpy(for_top, &rf[start], length);
-    for_top[length] = '\0';
-    return for_top;
-}
-
-static void sync_top(char* synced, size_t* i, incpart* part)
-{
-	/*
-		add remaining chars to top 
-		buffer after detected "INCLUDE" 
-	*/
-    (*i)++;
-
-    for (size_t c = 0; synced[c] != '\0'; c++)
-    {
-        if (*i + 1 >= (*part).topbuffer_size)
-        {
-            (*part).topbuffer_size *= 2;
-            (*part).top = srealloc((*part).top, (*part).topbuffer_size);
-        }
-
-        (*part).top[*i] = synced[c];
-        (*i)++;
-    }
-
-    if (*i + 2 >= (*part).topbuffer_size)
-    {
-        (*part).topbuffer_size *= 2;
-        (*part).top = srealloc((*part).top, (*part).topbuffer_size);
-    }
-
-    (*part).top[*i] = '\n';
-    (*part).top[*i + 1] = '\0';
-}
-
-static void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
-{
-    size_t l = 0;
-
-    for (size_t c = start + 1; c < stop; c++)
-    {
-        if (l + 1 >= (*part).bottombuffer_size)
-        {
-            (*part).bottombuffer_size *= 2;
-            (*part).bottom = srealloc((*part).bottom, (*part).bottombuffer_size);
-        }
-
-        (*part).bottom[l] = rf[c];
-        l++;
-    }
-
-    (*part).bottom[l] = '\0';
-}
-
-static void clear_posstrg(incpart* part)
-{
-    clear_buffer((*part).middle, &(*part).middlebuffer_size);
-    clear_buffer((*part).bottom, &(*part).bottombuffer_size);
-
-    (*part).middlebuffer_size = 128;
-    (*part).bottombuffer_size = 128;
-
-    (*part).middle = smalloc((*part).middlebuffer_size);
-    (*part).bottom = smalloc((*part).bottombuffer_size);
 }
 
 typedef struct
@@ -244,7 +106,7 @@ static void pass_scan(char chr, char prechr, _key* key)
     }
 }
 
-static void analyzer(char* converted, incpart* part, _key *key)
+static void analyzer(char* converted, incpart* part, define** macro_buffer, _key *key)
 {
 	root_file = open_buffer(converted, &rf_counter);
 	char* prep_buffer = smalloc(256);
@@ -253,7 +115,7 @@ static void analyzer(char* converted, incpart* part, _key *key)
 	(*part).top = smalloc((*part).topbuffer_size);
 	(*part).middle = smalloc((*part).middlebuffer_size);
 	(*part).bottom = smalloc((*part).bottombuffer_size);
-
+	
 	for (size_t i = 0; i < rf_counter; i++)
 	{
 	    if (i + 1 >= (*part).topbuffer_size)
@@ -294,7 +156,6 @@ static void analyzer(char* converted, incpart* part, _key *key)
 	    if (strcmp(prep_buffer, "#include") == 0)
 	    {
 			char* result = PPparse_include(root_file, rf_counter, i);
-			
 
 			if (result == NULL)
 			{
@@ -317,7 +178,52 @@ static void analyzer(char* converted, incpart* part, _key *key)
 			free(result);
 			clear_posstrg(part);
 			pb_size = 0;
+			continue;
 	    }
+
+	    if (strcmp(prep_buffer, "#define") == 0)
+	    {
+			(*macro_buffer) = srealloc(
+				*macro_buffer, sizeof((**macro_buffer)) * 
+    			((**macro_buffer).buffer_counter + 1));
+
+			PPparse_define(*macro_buffer, root_file, rf_counter, i);
+			(**macro_buffer).buffer_counter++;
+
+			for (; i < rf_counter; i++) // pass define line
+			{
+			    if (i + 1 >= (*part).topbuffer_size)
+			    {
+			        (*part).topbuffer_size *= 2;
+			        (*part).top = srealloc((*part).top, (*part).topbuffer_size);
+			    }
+
+			    (*part).top[i] = root_file[i];
+			    if (root_file[i] == '\n')break;
+			}
+
+			pb_size = 0;
+			continue;
+	    }
+
+		if (_isalnum(root_file[i + 1]))
+		    continue;
+
+		size_t define_len = 0;
+		while (define_len < pb_size && _isalnum(prep_buffer[pb_size - define_len - 1]))
+		    define_len++;
+
+		if (define_len == 0)
+		    continue;
+
+		const char* macro = find_define(prep_buffer + pb_size - define_len, *macro_buffer);
+		if (macro != NULL)
+		{
+			size_t start = i + 1 - define_len;
+			handle_define(start, define_len, macro);
+			i = start - 1;
+			pb_size = 0;
+		}
 	}
 
 	free(prep_buffer);
@@ -452,13 +358,16 @@ void pp_main(char** converted)
 	part.middlebuffer_size = 128;
 	part.bottombuffer_size = 128;
 
+	define* macro_buffer = malloc(sizeof((*macro_buffer)));
+	(*macro_buffer).buffer_counter = 0;
+
 	_key key;
 	key.delimiter_key = 0;
 	key.commentline_key = 0;
 	key.blockcomment_key = 0;
 	key.escape_count = 0;
 
-	analyzer(*converted, &part, &key);
+	analyzer(*converted, &part, &macro_buffer, &key);
 
 	key.delimiter_key = 0;
 	key.commentline_key = 0;
@@ -470,4 +379,5 @@ void pp_main(char** converted)
 	free(part.top);
 	free(part.middle);
 	free(part.bottom);
+	free(macro_buffer);
 }

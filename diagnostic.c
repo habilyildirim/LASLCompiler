@@ -126,9 +126,6 @@ void prep_error(const char* source_file, const size_t line, const size_t column,
 	printf("\n");
 	switch (ERROR_TYPE)
 	{
-		case FILE_NOT_EXISTS:
-			printf("| File not exists or permission error.\n");
-			exit(0);
 		case END_SYMBOL:
 			// for diagnostic line control
 			printf("| Expected '@' at end of file. (Only included files)\n");
@@ -196,12 +193,6 @@ void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERR
 		case MISSING_ARG:
 			printf("| Missing argument.\n");
 			exit (1);
-		case UNEXPECTED_INCLUDE:
-			printf("| Syntax error; INCLUDE Useage ~> INCLUDE <STRING_LITERAL>\n");
-			exit (1);
-		case UNEXPECTED_MACRO:
-			printf("| Syntax error; MACRO Useage ~> MACRO <IDENTIFIER> <*>\n");
-			exit(1);
 		case UNEXPECTED_FUNCTION:
 			printf("| Syntax error; FUNCTION Useage ~>\nff <DATA_TYPE> <FUNCTION_NAME>(<VAR_DEFINATION>, ...)\n{\n	...\n}\n");
 			exit(1);
@@ -233,7 +224,7 @@ void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERR
 			printf("| Incorrect expression.\n");
 			exit(1);
 		case WRONG_CHRREQ:
-			printf("| '@' is only needed in included files.\n");
+			printf("| Unexpected identifier\n");
 			exit(1);
 		case UNEXPECTED:
 			printf("| Unexpected keyword\n");

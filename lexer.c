@@ -35,7 +35,6 @@ const _symbol symbol_table[] =
 	{']',  SYMBOL_RBRACKET},
 	{'\'', SYMBOL_SINGLE_QUOTE},
 	{'"',  SYMBOL_DOUBLE_QUOTE},
-	{'#',  SYMBOL_HASH},
 	{'+',  SYMBOL_PLUS},
 	{'-',  SYMBOL_MINUS},
 	{'*',  SYMBOL_MULTIPLY},
@@ -84,14 +83,11 @@ const _data_type data_type_table[] =
 
 const _keyword keyword_table[] =
 {
-	{"include",  KEYWORD_INCLUDE},
-	{"define",   KEYWORD_MACRO},
-
 	{"func", 	  KEYWORD_FUNCTION},
 	{"return",    KEYWORD_RETURN},
 	{"jmp",      KEYWORD_JUMPER},
 };
-#define KEYWORD_TABLE_LENGTH 5
+#define KEYWORD_TABLE_LENGTH 3
 
 /* ======================================== TOOLS ======================================== */
 
@@ -583,9 +579,9 @@ void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_pat
 			continue;
 		}
 
-		// ~ <- Comment line
+		// ~ <- Comment line # <- Preprocessor directive
 
-		if (buffer[i] == '~')
+		if (buffer[i] == '~' || buffer[i] == '#')
 			buffer_mod = PASS;
 
 		if (buffer_mod == PASS && buffer[i] != '\n')

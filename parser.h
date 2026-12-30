@@ -17,8 +17,6 @@ _node_type;
 
 typedef enum
 {
-	INCLUDE,
-	MACRO,
 	FUNCTION,
 	CALL,
 	RETURN,
@@ -92,19 +90,6 @@ typedef struct
 			scope_ref vars written for already
 			exists control from semantic
 		*/
-
-		struct
-		{
-			char* lib;
-		}
-		include;
-
-		struct
-		{
-			char* name;
-			char* value;
-		}
-		macro;
 		
 		struct
 		{

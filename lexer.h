@@ -62,9 +62,6 @@ typedef enum
 	DTYPE_CHAR,      // char
 
 	/* KEYWORDS */
-
-	KEYWORD_INCLUDE,  // INCLUDE
-	KEYWORD_MACRO,    // DEF
 	KEYWORD_FUNCTION, // METHOD
 	KEYWORD_RETURN,   // return
 	KEYWORD_JUMPER,   // jump

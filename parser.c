@@ -242,57 +242,6 @@ static void free_expr(EXPR* e)
     free(e);
 }
 
-static AST parse_include(size_t *i, size_t c)
-{
-	AST result;
-
-	result.seq = c;
-	result.type = INCLUDE;
-
-	if (tokens[*i + 1].token_type != STRING_LITERAL)
-		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_INCLUDE);
-
-	result.include.lib = tokens[*i + 1].value;
-	(*i)++;
-	return result;
-}
-
-static AST parse_macro(size_t *i, size_t c)
-{
-	AST result;
-	
-	result.type = MACRO;
-	result.seq = c;
-	(*i)++;
-
-	if (tokens[*i].token_type != IDENTIFIER)
-		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_MACRO);
-
-	result.macro.name = tokens[*i].value;
-	(*i)++;
-
-	char* temp = smalloc(strlen(tokens[*i].value) + 1);
-	if (tokens[*i].token_type == SYMBOL_DOLAR)
-	{
-		result.macro.value = NULL;
-		return result;
-	}
-			
-	strcpy(temp, tokens[*i].value);
-	(*i)++;
-
-	for (;tokens[*i].token_type != SYMBOL_DOLAR; (*i)++)
-	{
-		overflow_control(*i, MISSING_DOLLAR);
-		temp = srealloc(temp, strlen(temp) + strlen(tokens[*i].value) + 1);
-		strcat(temp, tokens[*i].value);
-	}
-
-	temp[strlen(temp)] = '\0';
-	result.macro.value = temp;
-	return result;
-}
-
 static AST parse_var(size_t *i, size_t c)
 {
 	AST result;
@@ -645,14 +594,6 @@ void parser_main()
 		/* PARSE */
 		switch (tokens[i].token_type)
 		{
-			case KEYWORD_INCLUDE:
-				ast[ast_counter] = parse_include(&i, ast_counter);
-				AST_NODE_COMMIT();
-				break;
-			case KEYWORD_MACRO:
-				ast[ast_counter] = parse_macro(&i, ast_counter);
-				AST_NODE_COMMIT();
-				break;
 			case KEYWORD_RETURN:
 				ast[ast_counter] = parse_return(&i, ast_counter);
 				AST_NODE_COMMIT();
@@ -673,9 +614,6 @@ void parser_main()
 				AST_NODE_COMMIT();
 				scope_line = tokens[i].line;
 				scope_column = tokens[i].column;
-				break;
-			case SYMBOL_HASH:
-				// Preprocessor directive
 				break;
 			default:
 				parser_error(tokens[i].line, tokens[i].column, UNEXPECTED);
