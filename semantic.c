@@ -87,11 +87,11 @@ bool is_int(const char* dt)
 {
 	if (strcmp(dt, "binary") == 0 ||
 		strcmp(dt, "integer") == 0 ||
-		strcmp(dt, "i1") == 0 ||
-		strcmp(dt, "i8") == 0 ||
-		strcmp(dt, "i16") == 0 ||
-		strcmp(dt, "i32") == 0 ||
-		strcmp(dt, "i64") == 0 ||
+		strcmp(dt, "int1") == 0 ||
+		strcmp(dt, "int8") == 0 ||
+		strcmp(dt, "int16") == 0 ||
+		strcmp(dt, "int32") == 0 ||
+		strcmp(dt, "int64") == 0 ||
 		strcmp(dt, "double") == 0 ||
 		strcmp(dt, "float") == 0)
 		return 1;

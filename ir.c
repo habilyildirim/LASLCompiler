@@ -238,28 +238,6 @@ static char* get_argtype(char* function_name, size_t index)
 	return NULL;
 }
 
-static char* type_control(const char* str)
-{
-	if (strchr(str, '.') || strchr(str, 'e') || strchr(str, 'E'))
-	{
-		const double d = strtod(str, NULL);
-		const float f = (float)d;
-
-		if ((double)f == d)
-			return "float";
-		return "double";
-	}
-	const long long val = atoll(str);
-
-	if (val >= SCHAR_MIN && val <= SCHAR_MAX)
-		return "i8";
-	else if (val >= SHRT_MIN && val <= SHRT_MAX)
-		return "i16";
-	else if (val >= INT_MIN && val <= INT_MAX)
-		return "i32";
-	return "i64";
-}
-
 typedef struct
 {
 	char* name;
@@ -310,8 +288,8 @@ static char* expr(EXPR* e)
 			}
 			else
 			{
-				fprintf(ir_source, " %s i64\n", (*e).literal);
-				emit_tmp_singleop(OP_CONST, "i64", result_literal, 
+				fprintf(ir_source, " %s int64\n", (*e).literal);
+				emit_tmp_singleop(OP_CONST, "int64", result_literal, 
 					(*e).literal, NULL, NULL, NULL, 0, 0);
 			}
 
@@ -348,7 +326,7 @@ static char* expr(EXPR* e)
 			if (strcmp(general_scope, "main") == 0 && 
 				strcmp((*e).identifier, "argc") == 0)
 			{
-				emit_tmp_singleop(OP_CONST, "i32", result_identifier,
+				emit_tmp_singleop(OP_CONST, "int32", result_identifier,
 					"%argc", NULL, NULL, NULL, 0, 0);
 
 				tmp_counter++;
@@ -565,12 +543,12 @@ static char* use_array(array ary)
 		{
 			sasprintf(&dim_value, "t%s_%d", ary.name, index_counter);
 			index_counter++;
-			emit_tmp_singleop(OP_MUL, "i64", tdim,
+			emit_tmp_singleop(OP_MUL, "int64", tdim,
 				dim_value, current, NULL, "mul", 0, 0);
 		}
 		else
 		{
-			emit_tmp_singleop(OP_ADD, "i64", tdim,
+			emit_tmp_singleop(OP_ADD, "int64", tdim,
 				size, current, NULL, "add", 0, 0);
 
 			if (c == ary.dimc - 1)
@@ -583,7 +561,7 @@ static char* use_array(array ary)
 			index_counter++;
 			sasprintf(&tdim, "t%d", tmp_counter);
 			tmp_counter++;
-			emit_tmp_singleop(OP_MUL, "i64", tdim, ir[ir_counter - 1].tmp.name, 
+			emit_tmp_singleop(OP_MUL, "int64", tdim, ir[ir_counter - 1].tmp.name, 
 				dim_value, NULL, "mul", 0, 0);
 		}
 
@@ -606,7 +584,7 @@ void ir_main()
 			case FUNCTION:
 			{
 				if (!return_key && strcmp(ast[i - 1].scope, "global") != 0)
-					emit_ret("i8", "0");
+					emit_ret("int8", "0");
 
 				fprintf(ir_source, "func %s:%s ", ast[i].function.type,
 					ast[i].function.name);
@@ -729,7 +707,7 @@ void ir_main()
 					tmp_counter++;
 
 					// ast[i].var.type
-					emit_tmp_singleop(OP_MUL, "i64", tdim,
+					emit_tmp_singleop(OP_MUL, "int64", tdim,
 						tmp_dim, current, NULL, "mul", 0, 0);
 
 					tmp_dim = tdim;
@@ -802,7 +780,7 @@ void ir_main()
 	}
 
 	if (!return_key)
-		fprintf(ir_source, "ret i32 0\n");
+		fprintf(ir_source, "ret int32 0\n");
 
 	fclose(ir_source);
 }

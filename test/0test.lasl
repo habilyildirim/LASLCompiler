@@ -1,42 +1,42 @@
-function i32 level_3_multiplier(i32 val)
+func int32 multiplier(int32 val)
 {
-    i32 doubled = val + val;
+    int32 doubled = val + val;
     return doubled;
 }
 
 /~
-	
-	INCLUDE "/home/user01/Desktop/Projects/local/LASLCompiler/test/test.lasll"
-
+	test!
 ~/
 
-INCLUDE    "/home/user01/Desktop/Projects/local/LASLCompiler/test/test.laslm"
+~ test!
 
-function i32 level_2_loop(i32 start, i32 target)
+#include "/home/user01/Desktop/Projects/local/LASLCompiler/test/test.laslm"
+
+func int32 loop(int32 start, int32 target)
 {
     :nested_loop
-        start = level_3_multiplier(start);
-        i1 cond = (start < target);
-    jump (cond == 1) nested_loop;
+        start = multiplier(start);
+        int1 cond = (start < target);
+    jmp (cond == 1) nested_loop;
 
     return start;
 }
 
-function i32 level_1_processor(i32 base)
+func int32 processor(int32 base)
 {
-    i32 limit = 40;
-    i32 processing_res = level_2_loop(base, limit);
+    int32 limit = 40;
+    int32 processing_res = loop(base, limit);
 
     return processing_res;
 }
 
-function i32 main()
+func int32 main()
 {
-    i32 initial_value = 3;
-    i32 final_result = level_1_processor(initial_value);
-    i1 is_correct = (final_result == 48);
+    int32 initial_value = 3;
+    int32 final_result = processor(initial_value);
+    int1 is_correct = (final_result == 48);
 
-	i32 a[2];
+	int32 a[2];
 	a[1] = 32;
 	
     return is_correct + a[1] + argc + cc();

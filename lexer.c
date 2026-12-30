@@ -70,12 +70,12 @@ const _roperator relational_operator_table[] =
 
 const _data_type data_type_table[] =
 {
-	{"i1",		  DTYPE_BINARY},
+	{"int1",      DTYPE_BINARY},
 	{"integer",   DTYPE_INTEGER},
-	{"i8",        DTYPE_INTEGER8},
-	{"i16",       DTYPE_INTEGER16},
-	{"i32",       DTYPE_INTEGER32},
-	{"i64",       DTYPE_INTEGER64},
+	{"int8",      DTYPE_INTEGER8},
+	{"int16",     DTYPE_INTEGER16},
+	{"int32",     DTYPE_INTEGER32},
+	{"int64",     DTYPE_INTEGER64},
 	{"float",     DTYPE_FLOAT},
 	{"double",    DTYPE_DOUBLE},
 	{"char",      DTYPE_CHAR},
@@ -84,11 +84,12 @@ const _data_type data_type_table[] =
 
 const _keyword keyword_table[] =
 {
-	{"INCLUDE",  KEYWORD_INCLUDE},
-	{"DEFINE",   KEYWORD_MACRO},
-	{"function", KEYWORD_FUNCTION},
-	{"return",   KEYWORD_RETURN},
-	{"jump",     KEYWORD_JUMPER},
+	{"include",  KEYWORD_INCLUDE},
+	{"define",   KEYWORD_MACRO},
+
+	{"func", 	  KEYWORD_FUNCTION},
+	{"return",    KEYWORD_RETURN},
+	{"jmp",      KEYWORD_JUMPER},
 };
 #define KEYWORD_TABLE_LENGTH 5
 

@@ -291,7 +291,7 @@ static void analyzer(char* converted, incpart* part, _key *key)
 	    pb_size++;
 	    prep_buffer[pb_size] = '\0';
 
-	    if (strcmp(prep_buffer, "INCLUDE") == 0)
+	    if (strcmp(prep_buffer, "#include") == 0)
 	    {
 			char* result = PPparse_include(root_file, rf_counter, i);
 			
@@ -417,7 +417,7 @@ static void diagnostic_marker(char* rf_path, _key* key)
 		dpb_counter++;
 		dp_buffer[dpb_counter] = '\0';
 
-		if (strcmp(dp_buffer, "INCLUDE") == 0)
+		if (strcmp(dp_buffer, "#include") == 0)
 		{
 			char* result = PPparse_include(root_file, rf_counter, i);
 

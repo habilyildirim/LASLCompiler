@@ -673,9 +673,11 @@ void parser_main()
 				AST_NODE_COMMIT();
 				scope_line = tokens[i].line;
 				scope_column = tokens[i].column;
-				break;				
+				break;
+			case SYMBOL_HASH:
+				// Preprocessor directive
+				break;
 			default:
-				printf(tokens[i].value);
 				parser_error(tokens[i].line, tokens[i].column, UNEXPECTED);
 		}
 	}
