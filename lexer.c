@@ -246,7 +246,7 @@ size_t column_counter = 1;
 
 _buffer_mod buffer_mod = READ;
 
-void scan_word(_token_type *dt, const size_t i)
+static void scan_word(_token_type *dt, const size_t i)
 {
 	/*
 		_isalnum -> If parameter is equal to '_'
@@ -269,7 +269,7 @@ void scan_word(_token_type *dt, const size_t i)
 	}
 }
 
-void scan_operator(_token_type *lo, _token_type *ro, size_t *i)
+static void scan_operator(_token_type *lo, _token_type *ro, size_t *i)
 {
 	char operator_tmp[3] = {buffer[*i], buffer[*i + 1], '\0'};
 
@@ -306,7 +306,7 @@ void scan_operator(_token_type *lo, _token_type *ro, size_t *i)
 	}
 }
 
-void scan_symbol(_token_type *ro, _token_type *lo, const size_t i)
+static void scan_symbol(_token_type *ro, _token_type *lo, const size_t i)
 {
 	if ((!_isalnum(buffer[i]) && !isspace(buffer[i])) && (*ro == NON && *lo == NON))
 	{
@@ -321,7 +321,7 @@ void scan_symbol(_token_type *ro, _token_type *lo, const size_t i)
 	}
 }
 
-void lexemebuffer_rcontrol()
+static void lexemebuffer_rcontrol()
 {
     if (lexeme_buffer_counter + 2 > lexeme_buffer_size)
     {
@@ -330,7 +330,7 @@ void lexemebuffer_rcontrol()
     }
 }
 
-void read_buffer(const char* buffer, const size_t i, _buffer_mod BUFFER_MOD)
+static void read_buffer(const char* buffer, const size_t i, _buffer_mod BUFFER_MOD)
 {
 	if (BUFFER_MOD == READ_STRING_LITERAL || BUFFER_MOD == READ_ESCAPE)
 	{
@@ -356,7 +356,7 @@ void read_buffer(const char* buffer, const size_t i, _buffer_mod BUFFER_MOD)
 	}
 }
 
-void update_position(const size_t i)
+static void update_position(const size_t i)
 {
 	// Position for diagnostic
 	column_counter++;
@@ -368,7 +368,7 @@ void update_position(const size_t i)
 	}
 }
 
-void read_string_literal(size_t *i, const size_t is_charliteral)
+static void read_string_literal(size_t *i, const size_t is_charliteral)
 {
 	if (buffer_mod != READ_STRING_LITERAL)
 		return;
@@ -457,12 +457,12 @@ void read_string_literal(size_t *i, const size_t is_charliteral)
 	}
 }
 
-void read_char_literal(size_t *i)
+static void read_char_literal(size_t *i)
 {
 	read_string_literal(&(*i), 1);
 }
 
-void read_integer_literal(size_t *i)
+static void read_integer_literal(size_t *i)
 {
 	if (buffer_mod != READ_INTEGER_LITERAL)
 		return;

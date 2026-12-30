@@ -55,14 +55,14 @@ incpart;
 char* root_file;
 size_t rf_counter = 0;
 
-bool is_whitespace(char c)
+static bool is_whitespace(char c)
 {
     return c == '\t' || 
     	   c == '\n' ||
     	   c == ' ';
 }
 
-char* trim_string(char* str)
+static char* trim_string(char* str)
 {
     if (str == NULL)
         return NULL;
@@ -83,7 +83,7 @@ char* trim_string(char* str)
     return str;
 }
 
-void open_middlefile(char* path, incpart* part)
+static void open_middlefile(char* path, incpart* part)
 {
 	char* tmp_path = trim_string(path);
 	(*part).middle = open_buffer(tmp_path, &(*part).incfile_size);
@@ -93,7 +93,7 @@ void open_middlefile(char* path, incpart* part)
 	    prep_error(path, 0, 0, END_SYMBOL);
 }
 
-char* PPparse_include(char* rf, size_t rf_counter, size_t i)
+static char* PPparse_include(char* rf, size_t rf_counter, size_t i)
 {
     size_t start = i + 1;
 
@@ -116,7 +116,7 @@ char* PPparse_include(char* rf, size_t rf_counter, size_t i)
     return for_top;
 }
 
-void sync_top(char* synced, size_t* i, incpart* part)
+static void sync_top(char* synced, size_t* i, incpart* part)
 {
 	/*
 		add remaining chars to top 
@@ -146,7 +146,7 @@ void sync_top(char* synced, size_t* i, incpart* part)
     (*part).top[*i + 1] = '\0';
 }
 
-void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
+static void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
 {
     size_t l = 0;
 
@@ -165,7 +165,7 @@ void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
     (*part).bottom[l] = '\0';
 }
 
-void clear_posstrg(incpart* part)
+static void clear_posstrg(incpart* part)
 {
     clear_buffer((*part).middle, &(*part).middlebuffer_size);
     clear_buffer((*part).bottom, &(*part).bottombuffer_size);
@@ -187,7 +187,7 @@ typedef struct
 } 
 _key;
 
-void pass_scan(char chr, char prechr, _key* key)
+static void pass_scan(char chr, char prechr, _key* key)
 {
     if ((*key).delimiter_key == 1)
     {
@@ -244,7 +244,7 @@ void pass_scan(char chr, char prechr, _key* key)
     }
 }
 
-void analyzer(char* converted, incpart* part, _key *key)
+static void analyzer(char* converted, incpart* part, _key *key)
 {
 	root_file = open_buffer(converted, &rf_counter);
 	char* prep_buffer = smalloc(256);
@@ -332,7 +332,7 @@ dpfile_layer;
 
 char* diagnostic_mark;
 
-void diagnostic_marker(char* rf_path, _key* key)
+static void diagnostic_marker(char* rf_path, _key* key)
 {
 	size_t dpb_size = 128;
 	size_t dpb_counter = 0;

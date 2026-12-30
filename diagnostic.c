@@ -42,7 +42,7 @@
 
 size_t tab_counter = 0;
 
-size_t print_lines(const char* diag, size_t line)
+static void print_lines(const char* diag, size_t line)
 {
 	char* file = sstrdup(root_file);
 	size_t filesize = rf_counter;
@@ -54,6 +54,7 @@ size_t print_lines(const char* diag, size_t line)
 	}
 	
 	size_t c = 1;
+
 	for (size_t i = 0; i != filesize; i++)
 	{
 		if (c == line)
@@ -67,7 +68,7 @@ size_t print_lines(const char* diag, size_t line)
 			for (;file[i] != '\n'; i++)
 				printf("%c", file[i]);
 			
-			return 0;
+			return;
 		}
 
 		if (line == 1) 
@@ -76,7 +77,7 @@ size_t print_lines(const char* diag, size_t line)
 		    for (size_t i = 0; file[i] != '\n' && file[i] != '\0'; i++)
 		        printf("%c", file[i]);
 		
-		    return 0;
+		    return;
 		}
 		
 		if (c == line - 1 || c == line)
@@ -92,8 +93,6 @@ size_t print_lines(const char* diag, size_t line)
 		if (file[i] == '\n')
 			c++;
 	}
-
-	return 0;
 }
 
 void print_caret(size_t column)
@@ -123,7 +122,7 @@ void cli_error(const char* error_out)
 
 void prep_error(const char* source_file, const size_t line, const size_t column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE)
 {
-	printf("prep-err~~> %s:%d:%d\n", source_file, line, column);
+	printf("prep-err~~> %s:%zu:%zu\n", source_file, line, column);
 	printf("\n");
 	switch (ERROR_TYPE)
 	{
@@ -145,7 +144,7 @@ void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR
 {
 	printf("lexer-error~>");
 	print_lines(diagnostic_mark, line);
-	printf(":%d\n", column);
+	printf(":%zu\n", column);
 	print_lines(NULL, line);
 
 	if (line == 1)
@@ -185,7 +184,7 @@ void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERR
 {
 	printf("parser-error~>");
 	print_lines(diagnostic_mark, line);
-	printf(":%d\n", column);
+	printf(":%zu\n", column);
 	print_lines(NULL, line);
 
 	if (line == 1)
@@ -250,7 +249,7 @@ void semantic_error(const char* source_file, const size_t line, const size_t col
 {
 	printf("semantic-error->");
 	print_lines(diagnostic_mark, line);
-	printf(":%d:%s\n", column, scope);
+	printf(":%zu:%s\n", column, scope);
 
 	if (argument != NULL)
 		printf("         ^~~~~~> %s\n\n", argument);
@@ -302,7 +301,7 @@ void codegen_error(const size_t line, const size_t column, const CODEGEN_LAYER_E
 {
 	printf("codegen-error~>");
 	print_lines(diagnostic_mark, line);
-	printf(":%d\n", column);
+	printf(":%zu\n", column);
 	print_lines(NULL, line);
 
 	if (line == 1)

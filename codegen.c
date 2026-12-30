@@ -27,7 +27,7 @@ FILE* llvm;
 IR* tmp_buffer;
 size_t tmpbuffer_counter = 0;
 
-char* get_tmptype(char* tmp_name)
+static char* get_tmptype(char* tmp_name)
 {
 	for (size_t i = 0; i < tmpbuffer_counter; i++)
 	{
@@ -38,7 +38,7 @@ char* get_tmptype(char* tmp_name)
 	return NULL;
 }
 
-bool get_tmplokey(char* tmp_name)
+static bool get_tmplokey(char* tmp_name)
 {
 	for (size_t i = 0; i < tmpbuffer_counter; i++)
 	{
@@ -49,7 +49,7 @@ bool get_tmplokey(char* tmp_name)
 	return 0;
 }
 
-void clear(char* out)
+static void clear(char* out)
 {
 	if (out == NULL)
 	{
@@ -144,7 +144,7 @@ void clear(char* out)
 	}
 }
 
-void generate_bin(char* out)
+static void generate_bin(char* out)
 {	
 	#ifdef _WIN32
 		if (out == NULL)
@@ -215,7 +215,7 @@ const type_order _type_order[] =
 };
 #define TYPE_ORDER_SIZE 5
 
-int get_torder(char* type)
+static int get_torder(char* type)
 {
 	if (type == NULL)
 		return -1; 
@@ -229,7 +229,7 @@ int get_torder(char* type)
 	return -1; // unsafe will be change later
 }
 
-char* get_tbyte(char* type)
+static char* get_tbyte(char* type)
 {
 	if (type == NULL)
 		return NULL;
@@ -243,7 +243,7 @@ char* get_tbyte(char* type)
 	return NULL; // unsafe will be change later
 }
 
-void parse_ir()
+static void parse_ir()
 {
 	tmp_buffer = malloc(sizeof(IR) * 2);
 
@@ -312,7 +312,7 @@ void parse_ir()
 
 					if (get_tmplokey(ir[i].tmp.left) && current_order)
 					{
-						fprintf(llvm, "%%__leftcast__%d = zext i1 %%%s to %s\n",
+						fprintf(llvm, "%%__leftcast__%zu = zext i1 %%%s to %s\n",
 							leftcast_counter,
 							ir[i].tmp.left,
 							ir[i].tmp.type);
@@ -322,7 +322,7 @@ void parse_ir()
 
 					if (get_tmplokey(ir[i].tmp.right) && current_order)
 					{
-						fprintf(llvm, "%%__rightcast__%d = zext i1 %%%s to %s\n",
+						fprintf(llvm, "%%__rightcast__%zu = zext i1 %%%s to %s\n",
 							rightcast_counter,
 							ir[i].tmp.right,
 							ir[i].tmp.type);
@@ -334,7 +334,7 @@ void parse_ir()
 					{
 						if (left_order < 1 && !leftcast_key)
 						{
-							fprintf(llvm, "%%__leftcast__%d = zext %s %%%s to i8\n",
+							fprintf(llvm, "%%__leftcast__%zu = zext %s %%%s to i8\n",
 								leftcast_counter,
 								tmpleft_type,
 								ir[i].tmp.left);
@@ -344,7 +344,7 @@ void parse_ir()
 
 						if (left_order > 1 && !leftcast_key)
 						{
-							fprintf(llvm, "%%__leftcast__%d = trunc %s %%%s to i8\n",
+							fprintf(llvm, "%%__leftcast__%zu = trunc %s %%%s to i8\n",
 								leftcast_counter,
 								tmpleft_type,
 								ir[i].tmp.left);
@@ -354,7 +354,7 @@ void parse_ir()
 
 						if (right_order < 1 && !rightcast_key)
 						{
-							fprintf(llvm, "%%__rightcast__%d = zext %s %%%s to i8\n",
+							fprintf(llvm, "%%__rightcast__%zu = zext %s %%%s to i8\n",
 								rightcast_counter,
 								tmpright_type,
 								ir[i].tmp.right);
@@ -364,7 +364,7 @@ void parse_ir()
 
 						if (right_order > 1 && !rightcast_key)
 						{
-							fprintf(llvm, "%%__rightcast__%d = trunc %s %%%s to i8\n",
+							fprintf(llvm, "%%__rightcast__%zu = trunc %s %%%s to i8\n",
 								rightcast_counter,
 								tmpright_type,
 								ir[i].tmp.right);
@@ -376,7 +376,7 @@ void parse_ir()
 					{
 						if (current_order > left_order && !leftcast_key)
 						{
-							fprintf(llvm, "%%__leftcast__%d = zext %s %%%s to %s\n",
+							fprintf(llvm, "%%__leftcast__%zu = zext %s %%%s to %s\n",
 								leftcast_counter,
 								tmpleft_type,
 								ir[i].tmp.left,
@@ -387,7 +387,7 @@ void parse_ir()
 
 						if (current_order > right_order && !rightcast_key)
 						{
-							fprintf(llvm, "%%__rightcast__%d = zext %s %%%s to %s\n",
+							fprintf(llvm, "%%__rightcast__%zu = zext %s %%%s to %s\n",
 								rightcast_counter,
 								tmpright_type,
 								ir[i].tmp.right,
@@ -398,7 +398,7 @@ void parse_ir()
 
 						if (current_order < left_order && !leftcast_key)
 						{
-							fprintf(llvm, "%%__leftcast__%d = trunc %s %%%s to %s\n",
+							fprintf(llvm, "%%__leftcast__%zu = trunc %s %%%s to %s\n",
 								leftcast_counter,
 								tmpleft_type,
 								ir[i].tmp.left,
@@ -409,7 +409,7 @@ void parse_ir()
 
 						if (current_order < right_order && !rightcast_key)
 						{
-							fprintf(llvm, "%%__rightcast__%d = trunc %s %%%s to %s\n",
+							fprintf(llvm, "%%__rightcast__%zu = trunc %s %%%s to %s\n",
 								rightcast_counter,
 								tmpright_type,
 								ir[i].tmp.right,
@@ -508,9 +508,9 @@ void parse_ir()
 					case OP_NEG:
 						if (get_tmplokey(ir[i].tmp.right))
 						{
-							fprintf(llvm, "%%__negcast__%d = zext i1 %%%s to i8\n", negcast_counter, 
+							fprintf(llvm, "%%__negcast__%zu = zext i1 %%%s to i8\n", negcast_counter, 
 								ir[i].tmp.right);
-							fprintf(llvm, "%%%s = sub i8 0, %%__negcast__%d\n", ir[i].tmp.name, 
+							fprintf(llvm, "%%%s = sub i8 0, %%__negcast__%zu\n", ir[i].tmp.name, 
 								negcast_counter);
 							tmp_buffer[tmpbuffer_counter].tmp.type = "i8";
 							negcast_counter++;
@@ -545,7 +545,7 @@ void parse_ir()
 
 							if (current_order > value_order)
 							{
-								fprintf(llvm, "%%__callcast__%d = zext %s %%%s to %s\n", callcast_counter, value_type, 
+								fprintf(llvm, "%%__callcast__%zu = zext %s %%%s to %s\n", callcast_counter, value_type, 
 									ir[i].tmp.args[c].name, ir[i].tmp.args[c].type);	
 								sasprintf(&callcast, "__callcast__%d", callcast_counter);
 								call_arg[c].arg_value = callcast;
@@ -555,7 +555,7 @@ void parse_ir()
 
 							if (current_order < value_order)
 							{
-								fprintf(llvm, "%%__callcast__%d = trunc %s %%%s to %s\n", callcast_counter, value_type, 
+								fprintf(llvm, "%%__callcast__%zu = trunc %s %%%s to %s\n", callcast_counter, value_type, 
 									ir[i].tmp.args[c].name, ir[i].tmp.args[c].type);
 								sasprintf(&callcast, "__callcast__%d", callcast_counter);
 								call_arg[c].arg_value = callcast;
@@ -596,7 +596,7 @@ void parse_ir()
 
 							if (leftcast_key)
 							{
-								fprintf(llvm, " %%__leftcast__%d,", leftcast_counter);
+								fprintf(llvm, " %%__leftcast__%zu,", leftcast_counter);
 								leftcast_key = 0;
 								leftcast_counter++;
 							}
@@ -605,7 +605,7 @@ void parse_ir()
 
 							if (rightcast_key)
 							{
-								fprintf(llvm, " %%__rightcast__%d\n", rightcast_counter);
+								fprintf(llvm, " %%__rightcast__%zu\n", rightcast_counter);
 								rightcast_key = 0;
 								rightcast_counter++;
 							}
@@ -689,7 +689,7 @@ void parse_ir()
 					break;
 				}
 
-				fprintf(llvm, "%%__storecast__%d =", storecast_counter);
+				fprintf(llvm, "%%__storecast__%zu =", storecast_counter);
 				if (storevar_order > tmp_order)
 					fprintf(llvm, " zext");
 				else
@@ -702,7 +702,7 @@ void parse_ir()
 
 				if (ir[i].store.size == NULL)
 				{
-					fprintf(llvm, "store %s %%__storecast__%d, %s* ",
+					fprintf(llvm, "store %s %%__storecast__%zu, %s* ",
 						ir[i].store.type, storecast_counter, ir[i].store.type);
 
 					if (strcmp(ir[i].scope, "global") == 0)
@@ -712,7 +712,7 @@ void parse_ir()
 				}
 				else
 				{
-					fprintf(llvm, "store %s %%__storecast__%d, %s* %%%s, align %s\n",
+					fprintf(llvm, "store %s %%__storecast__%zu, %s* %%%s, align %s\n",
 						ir[i].store.type, storecast_counter, ir[i].store.type,
 						ptr, get_tbyte(ir[i].store.type));
 				}
@@ -727,26 +727,26 @@ void parse_ir()
 				char* condition_type = get_tmptype(ir[i].jump.condition);
 				if (get_tmplokey(ir[i].jump.condition) || strcmp(condition_type, "i1") == 0)
 				{
-					fprintf(llvm, "br i1 %%%s, label %%%s, label %%%s__false__%d\n",
+					fprintf(llvm, "br i1 %%%s, label %%%s, label %%%s__false__%zu\n",
 						ir[i].jump.condition,
 						ir[i].jump.label,
 						ir[i].jump.label,
 						jumpcast_counter);
-					fprintf(llvm, "%s__false__%d:\n", ir[i].jump.label, jumpcast_counter);
+					fprintf(llvm, "%s__false__%zu:\n", ir[i].jump.label, jumpcast_counter);
 					jumpcast_counter++;
 					break;
 				}
 
-				fprintf(llvm, "%%__jumpcast__%d = trunc %s %%%s to i1\n",
+				fprintf(llvm, "%%__jumpcast__%zu = trunc %s %%%s to i1\n",
 					jumpcast_counter,
 					condition_type,
 					ir[i].jump.condition);
-				fprintf(llvm, "br i1 %%__jumpcast__%d, label %%%s, label %%%s__false__%d\n",
+				fprintf(llvm, "br i1 %%__jumpcast__%zu, label %%%s, label %%%s__false__%zu\n",
 					jumpcast_counter,
 					ir[i].jump.label,
 					ir[i].jump.label,
 					jumpcast_counter);
-				fprintf(llvm, "%s__false__%d:\n", ir[i].jump.label, jumpcast_counter);
+				fprintf(llvm, "%s__false__%zu:\n", ir[i].jump.label, jumpcast_counter);
 				jumpcast_counter++;
 				break;
 			case TYPE_RET:
@@ -763,7 +763,7 @@ void parse_ir()
 					break;
 				}
 
-				fprintf(llvm, "%%___returncast___%d =", returncast_counter);
+				fprintf(llvm, "%%___returncast___%zu =", returncast_counter);
 				if (ret_lo && current_funcorder)
 				{
 					fprintf(llvm, " zext i1 %%%s to %s\n",
@@ -783,7 +783,7 @@ void parse_ir()
 						current_functype);
 				}
 
-				fprintf(llvm, "ret %s %%___returncast___%d\n",
+				fprintf(llvm, "ret %s %%___returncast___%zu\n",
 					current_functype,
 					returncast_counter);
 				returncast_counter++;

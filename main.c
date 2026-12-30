@@ -31,7 +31,7 @@
 #define VERSION "LASL Version - Under\n"
 arg_flags arg_flagref;
 
-void parse_arg(size_t argc, char** argv, char* *source, char* *output_name)
+static void parse_arg(size_t argc, char** argv, char* *source, char* *output_name)
 {
 	for (size_t i = 0; i < argc - 1; i++)
 	{
@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
 
 	parse_arg(argc, argv, &sourcefile_path, &output_name);
 	pp_main(&sourcefile_path);
-	lexer_main(root_file, rf_counter, sourcefile_path); 
+	lexer_main(root_file, rf_counter, sourcefile_path);
 	parser_main();
 	semantic_main();
 	ir_main();

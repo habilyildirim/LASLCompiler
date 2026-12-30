@@ -26,13 +26,13 @@
 #define _operators _token_type
 #define _dtype _token_type
 
-void overflow_control(const size_t c, PARSER_LAYER_ERROR_TYPE err)
+static void overflow_control(const size_t c, PARSER_LAYER_ERROR_TYPE err)
 {
 	if (c >= tokens_counter)
 		parser_error(tokens[c - 1].line, tokens[c - 1].column, err);
 }
 
-int get_precedence(_token t)
+static int get_precedence(_token t)
 {	
     if (t.token_group != BINARY_OP)
         return -1;
@@ -58,10 +58,10 @@ int get_precedence(_token t)
     return -1;
 }
 
-EXPR* parse_expression
-(size_t *i, int precedence);
+static EXPR* 
+parse_expression (size_t *i, int precedence);
 
-EXPR* parse_primary(size_t *i)
+static EXPR* parse_primary(size_t *i)
 {
 	overflow_control(*i, WRONG_EXPRESSION);
     _token tok = tokens[*i];
@@ -188,7 +188,7 @@ EXPR* parse_primary(size_t *i)
 	parser_error(tok.line, tok.column, WRONG_EXPRESSION);
 }
 
-EXPR* parse_expression(size_t *i, int precedence)
+static EXPR* parse_expression(size_t *i, int precedence)
 {
     EXPR* left = parse_primary(&(*i));
 
@@ -214,7 +214,7 @@ EXPR* parse_expression(size_t *i, int precedence)
     return left;
 }
 
-void free_expr(EXPR* e)
+static void free_expr(EXPR* e)
 {
     if (!e)
     	return;
@@ -242,7 +242,7 @@ void free_expr(EXPR* e)
     free(e);
 }
 
-AST parse_include(size_t *i, size_t c)
+static AST parse_include(size_t *i, size_t c)
 {
 	AST result;
 
@@ -257,7 +257,7 @@ AST parse_include(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_macro(size_t *i, size_t c)
+static AST parse_macro(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -293,7 +293,7 @@ AST parse_macro(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_var(size_t *i, size_t c)
+static AST parse_var(size_t *i, size_t c)
 {
 	AST result;
 	result.type = VAR;
@@ -358,7 +358,7 @@ AST parse_var(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_assignment(size_t *i, size_t c)
+static AST parse_assignment(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -374,7 +374,7 @@ AST parse_assignment(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_call(size_t *i, size_t c)
+static AST parse_call(size_t *i, size_t c)
 {
 	AST result;
 
@@ -400,7 +400,7 @@ AST parse_call(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_return(size_t *i, size_t c)
+static AST parse_return(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -417,7 +417,7 @@ AST parse_return(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_jumper(size_t *i, size_t c)
+static AST parse_jumper(size_t *i, size_t c)
 {
 	AST result;
 	
@@ -449,7 +449,7 @@ AST parse_jumper(size_t *i, size_t c)
 	return result;
 }
 
-AST parse_label(size_t *i, size_t c)
+static AST parse_label(size_t *i, size_t c)
 {
 	AST result;
 
@@ -470,7 +470,7 @@ char* scope;
 size_t scope_line = 0;
 size_t scope_column = 0;
 
-AST parse_function(size_t *i, size_t c)
+static AST parse_function(size_t *i, size_t c)
 {
 	AST result;
 
