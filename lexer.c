@@ -542,6 +542,12 @@ static void read_integer_literal(size_t *i)
 
 void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_path)
 {
+	for (size_t i = 0; i < sf_counter; i++)
+	{
+	    if (sourcefile_buffer[i] == '\0')
+	        lexer_error(0, 0, NULL_BYTE);
+	}
+
 	buffer = sstrdup(sourcefile_buffer);
 	buffersize = sf_counter;
 	lexeme_buffer = smalloc(lexeme_buffer_size);
@@ -568,10 +574,14 @@ void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_pat
 			continue;
 		}
 		
-		if (buffer[i] == '/' && buffer[i + 1] == '~')
-			buffer_mod = BLOCK_PASS;
-		if (buffer[i] == '~' && buffer[i + 1] == '/')
-			buffer_mod = READ;
+		if (i + 1 < buffersize)
+		{
+			if (buffer[i] == '/' && buffer[i + 1] == '~')
+				buffer_mod = BLOCK_PASS;
+
+			if (buffer[i] == '~' && buffer[i + 1] == '/')
+				buffer_mod = READ;
+		}
 
 		if (buffer_mod == BLOCK_PASS)
 		{
@@ -643,4 +653,5 @@ void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_pat
 	}
 
 	free(lexeme_buffer);
+	free(buffer);
 }

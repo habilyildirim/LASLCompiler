@@ -9,7 +9,6 @@ TARGETS = $(patsubst %.lasl,bin/%,$(SOURCES))
 
 .PHONY: all run clear fuzz-one
 
-# Normal compilation
 all: $(TARGETS)
 
 bin:
@@ -18,7 +17,6 @@ bin:
 bin/%: %.lasl | bin
 	$(COMPILER) -c $< -o $@
 
-# Fuzz all LASL files
 run:
 	rm -rf fuzz
 	mkdir -p fuzz
@@ -31,12 +29,11 @@ run:
 		$(AFL) -i . -o ../fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null; \
 	fi
 
-# Fuzz a single LASL file
-fuzz-one:
-	test -f "$(FILE)"
+%.lasl:
+	test -f "$@"
 	rm -rf fuzz
 	mkdir -p fuzz
-	cp "$(FILE)" fuzz/
+	cp "$@" fuzz/
 	cp -r modules fuzz/
 	cd fuzz && \
 	if [ -d ../fuzzout/default ]; then \

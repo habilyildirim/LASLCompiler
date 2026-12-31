@@ -140,9 +140,19 @@ void prep_error(const char* source_file, const size_t line, const size_t column,
 void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR_TYPE ERROR_TYPE)
 {
 	printf("lexer-error~>");
-	print_lines(diagnostic_mark, line);
-	printf(":%zu\n", column);
-	print_lines(NULL, line);
+
+	if (ERROR_TYPE == NULL_BYTE)
+	{
+		printf("\n");
+		printf("| Null byte found in source file.\n");
+		exit(EXIT_FAILURE);
+	}
+	else
+	{
+		print_lines(diagnostic_mark, line);
+		printf(":%zu\n", column);
+		print_lines(NULL, line);
+	}
 
 	if (line == 1)
 		printf("\n");
