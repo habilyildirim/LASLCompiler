@@ -1,0 +1,38 @@
+#define ONE 1
+#define CHAIN_A CHAIN_B
+#define CHAIN_B 2
+#define MA 4
+#define SUM 3 + 4
+#define IDX 1
+#define INT int32
+#define EMPTY
+#define TWICE multiplier
+#define LIMIT 40
+
+#include "modules/test1.laslm"
+
+func INT main()
+{
+    INT r = ONE;
+    r = r + CHAIN_A;
+    INT MAX = 8;
+    INT XMA = 16;
+    r = r + MA;
+    r = r + MAX;
+    r = r + XMA;
+    r = r + SUM;
+
+    INT a[2];
+    a[IDX] = 5;
+    r = r+a[IDX];
+    r = (r+ONE);
+    r = r + EMPTY 6;
+    INT t = TWICE(ONE);
+    r = r + t;
+
+    INT three = 3;
+    INT looped = loop(three, LIMIT);
+    r = r + looped;
+
+    return r; /~ return is 100 ~/
+}
