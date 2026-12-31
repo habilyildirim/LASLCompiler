@@ -379,5 +379,12 @@ void pp_main(char** converted)
 	free(part.top);
 	free(part.middle);
 	free(part.bottom);
+
+	for (size_t i = 0; i < macro_buffer->buffer_counter; i++)
+	{
+	    free(macro_buffer[i].name);
+	    free(macro_buffer[i].value);
+	}
+	
 	free(macro_buffer);
 }

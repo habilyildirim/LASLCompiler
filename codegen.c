@@ -102,6 +102,8 @@ static void clear(char* out)
 
 		if (system(command) != 0)
 			codegen_error(0, 0, LLVM_CANNOT_COMPILE);
+
+		free(command);
 	}
 
 	if (!arg_flagref.obj)
@@ -116,6 +118,8 @@ static void clear(char* out)
 
 		if (system(command) != 0)
 			printf("OBJ cannot be cleared. Check permisson\n");
+
+		free(command);
 	}
 
 	if (!arg_flagref.llvm)
@@ -130,6 +134,8 @@ static void clear(char* out)
 
 		if (system(command) != 0)
 			printf("IR cannot be cleared. Check permisson\n");
+
+		free(command);
 	}
 
 	if (!arg_flagref.ir)
@@ -180,8 +186,10 @@ static void generate_bin(char* out)
 	    	codegen_error(0, 0, LLVM_CANNOT_COMPILE);
 	    if (system(link) != 0)
 	    	codegen_error(0, 0, LLVM_CANNOT_LINK);
-
+		
 		clear(out);
+		free(compile);
+		free(link);
 	#else
 		char* compile = malloc(256);
 		sprintf(compile, "llc %s.ll -filetype=obj -o %s.o", out, out);
@@ -194,6 +202,8 @@ static void generate_bin(char* out)
 			codegen_error(0, 0, LLVM_CANNOT_LINK);
 
 		clear(out);
+		free(compile);
+		free(link);
 	#endif
 }
 
@@ -401,7 +411,7 @@ static void parse_ir()
 						}
 
 						if (current_order > right_order && !rightcast_key)
-						{
+						{							
 							fprintf(llvm, "%%__rightcast__%zu = zext %s %%%s to %s\n",
 								rightcast_counter,
 								type_convertllvm(tmpright_type),
@@ -499,6 +509,8 @@ static void parse_ir()
 						tmp_buffer[tmpbuffer_counter].tmp.lo_key = 0;
 						tmpbuffer_counter++;
 						tmp_buffer = srealloc(tmp_buffer, sizeof(IR) * tmpbuffer_counter * 2);
+
+						free(ptr);
 						break;
 					case OP_NOT:
 						if (get_tmplokey(ir[i].tmp.left))
@@ -547,40 +559,51 @@ static void parse_ir()
 						typedef struct
 						{
 							char* arg_value;
+							bool allocated;
 						} 
 						call_args;
 						call_args* call_arg = NULL;
 
 						for (size_t c = 0; c < ir[i].tmp.argc; c++)
 						{
-							call_arg = srealloc(call_arg, sizeof(call_args) * (c + 1));
-							size_t current_order = get_torder(ir[i].tmp.args[c].type);							
+						    call_arg = srealloc(call_arg, sizeof(call_args) * (c + 1));
+						    call_arg[c].allocated = false;
+
+							size_t current_order = get_torder(ir[i].tmp.args[c].type);
 							char* value_type = get_tmptype(ir[i].tmp.args[c].name);
 							size_t value_order = get_torder(value_type);
 							char* callcast = NULL;
 
 							if (current_order > value_order)
 							{
-								fprintf(llvm, "%%__callcast__%zu = zext %s %%%s to %s\n", callcast_counter, 
-									type_convertllvm(value_type), ir[i].tmp.args[c].name, 
-									type_convertllvm(ir[i].tmp.args[c].type));	
-								sasprintf(&callcast, "__callcast__%d", callcast_counter);
+								fprintf(llvm, "%%__callcast__%zu = zext %s %%%s to %s\n",
+									callcast_counter,
+									type_convertllvm(value_type),
+									ir[i].tmp.args[c].name,
+									type_convertllvm(ir[i].tmp.args[c].type));
+						
+								sasprintf(&callcast, "__callcast__%zu", callcast_counter);
 								call_arg[c].arg_value = callcast;
+								call_arg[c].allocated = true;
 								callcast_counter++;
 								continue;
 							}
-
+						
 							if (current_order < value_order)
 							{
-								fprintf(llvm, "%%__callcast__%zu = trunc %s %%%s to %s\n", callcast_counter, 
-									type_convertllvm(value_type), ir[i].tmp.args[c].name, 
+								fprintf(llvm, "%%__callcast__%zu = trunc %s %%%s to %s\n",
+									callcast_counter,
+									type_convertllvm(value_type),
+									ir[i].tmp.args[c].name,
 									type_convertllvm(ir[i].tmp.args[c].type));
-								sasprintf(&callcast, "__callcast__%d", callcast_counter);
+						
+								sasprintf(&callcast, "__callcast__%zu", callcast_counter);
 								call_arg[c].arg_value = callcast;
+								call_arg[c].allocated = true;
 								callcast_counter++;
 								continue;
 							}
-
+						
 							call_arg[c].arg_value = ir[i].tmp.args[c].name;
 						}
 
@@ -599,6 +622,13 @@ static void parse_ir()
 								call_arg[c].arg_value);
 						}
 						fprintf(llvm, ")\n");
+
+						for (size_t c = 0; c < ir[i].tmp.argc; c++)
+						{
+						    if (call_arg[c].allocated)
+						        free(call_arg[c].arg_value);
+						}
+						free(call_arg);
 
 						tmp_buffer[tmpbuffer_counter].tmp.name = ir[i].tmp.name;
 						tmp_buffer[tmpbuffer_counter].tmp.type = ir[i].tmp.type;
@@ -704,12 +734,16 @@ static void parse_ir()
 						fprintf(llvm, "store %s %%%s, %s* %%%s\n",
 							type_convertllvm(ir[i].store.type), ir[i].store.value,
 							type_convertllvm(ir[i].store.type), ir[i].store.var_name);
+
+						free(ptr);
 						break;
 					}
 
 					fprintf(llvm, "store %s %%%s, %s* %%%s, align %s\n",
 						type_convertllvm(ir[i].store.type), ir[i].store.value,
 						type_convertllvm(ir[i].store.type), ptr, get_tbyte(ir[i].store.type));
+
+					free(ptr);
 					break;
 				}
 
@@ -744,6 +778,7 @@ static void parse_ir()
 				}
 
 				storecast_counter++;
+				free(ptr);
 				break;
 			case TYPE_LABEL:
 				fprintf(llvm, "br label %%%s\n", ir[i].label.label_name);
@@ -834,6 +869,7 @@ void codegen_main(char* out)
 		char* llvmfile_name = smalloc(64);
 		sprintf(llvmfile_name, "%s.ll", out);
 		llvm = fopen(llvmfile_name, "wr");
+		free(llvmfile_name);
 	}
 
 	parse_ir();

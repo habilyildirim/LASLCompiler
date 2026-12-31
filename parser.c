@@ -63,18 +63,17 @@ parse_expression (size_t *i, int precedence);
 
 static EXPR* parse_primary(size_t *i)
 {
-	overflow_control(*i, WRONG_EXPRESSION);
+    overflow_control(*i, WRONG_EXPRESSION);
     _token tok = tokens[*i];
-    EXPR* node = smalloc(sizeof(EXPR));
-    memset(node, 0, sizeof(EXPR));
 
-	// Handle negative expression
+    // Handle negative expression
     if (tok.token_type == SYMBOL_MINUS)
     {
         (*i)++;
         EXPR* operand = parse_primary(i);
         EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
+
         (*node).type = NODE_UNARY;
         (*node).unary.op = sstrdup("-");
         (*node).unary.value = operand;
@@ -88,104 +87,121 @@ static EXPR* parse_primary(size_t *i)
         EXPR* operand = parse_primary(i);
         EXPR* node = smalloc(sizeof(EXPR));
         memset(node, 0, sizeof(EXPR));
+
         (*node).type = NODE_NOT;
         (*node).unary.op = sstrdup("!");
         (*node).unary.value = operand;
         return node;
     }
 
-    if (tok.token_group == _IDENTIFIER) 
+    if (tok.token_group == _IDENTIFIER)
     {
-        (*node).type = NODE_IDENTIFIER;
-        (*node).identifier = sstrdup(tok.value);
         (*i)++;
 
         // Call expression
-    	if (*i < tokens_counter && tokens[*i].token_type == SYMBOL_LPAREN)
-    	{
-        	(*i)++;
+        if (*i < tokens_counter && tokens[*i].token_type == SYMBOL_LPAREN)
+        {
+            (*i)++;
 
-        	EXPR** args = NULL;
-        	size_t arg_count = 0;
+            EXPR** args = NULL;
+            size_t arg_count = 0;
 
-        	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
-        	{
-            	args = srealloc(args, sizeof(EXPR*) * (arg_count + 1));
-            	args[arg_count++] = parse_expression(i, 0);
+            while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
+            {
+                args = srealloc(args, sizeof(EXPR*) * (arg_count + 1));
+                args[arg_count++] = parse_expression(i, 0);
 
-           		if (tokens[*i].token_type != SYMBOL_COMMA)
-                	break;
-        		(*i)++;
-        	}
+                if (tokens[*i].token_type != SYMBOL_COMMA)
+                    break;
 
-        	if (tokens[*i].token_type != SYMBOL_RPAREN)
-        		parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
-        	(*i)++;
+                (*i)++;
+            }
 
-        	EXPR* node = smalloc(sizeof(EXPR));
-        	memset(node, 0, sizeof(EXPR));
+            if (tokens[*i].token_type != SYMBOL_RPAREN)
+                parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
 
-        	(*node).type = NODE_CALL;
-        	(*node).call.callee = sstrdup(tok.value);
-        	(*node).call.args = args;
-        	(*node).call.argc = arg_count;
+            (*i)++;
 
-        	return node;
-    	}
+            EXPR* node = smalloc(sizeof(EXPR));
+            memset(node, 0, sizeof(EXPR));
 
-		// Array expression
-    	if (*i < tokens_counter && tokens[*i].token_type == SYMBOL_LBRACKET)
-    	{
-        	(*i)++;
-        	EXPR** dims = NULL;
-        	size_t dim_count = 0;
+            (*node).type = NODE_CALL;
+            (*node).call.callee = sstrdup(tok.value);
+            (*node).call.args = args;
+            (*node).call.argc = arg_count;
 
-        	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_LBRACKET)
-        	{
-            	dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
-            	dims[dim_count++] = parse_expression(i, 0);
+            return node;
+        }
 
-           		if (tokens[*i].token_type != SYMBOL_COMMA)
-                	break;
+        // Array expression
+        if (*i < tokens_counter && tokens[*i].token_type == SYMBOL_LBRACKET)
+        {
+            (*i)++;
 
-        		(*i)++;
-        	}
+            EXPR** dims = NULL;
+            size_t dim_count = 0;
 
-        	if (tokens[*i].token_type != SYMBOL_RBRACKET)
-        		parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
-        	(*i)++;
+            while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_LBRACKET)
+            {
+                dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
+                dims[dim_count++] = parse_expression(i, 0);
 
-        	EXPR* node = smalloc(sizeof(EXPR));
-        	memset(node, 0, sizeof(EXPR));
-        	(*node).type = NODE_ARRAY;
-        	(*node).array.name = sstrdup(tok.value);
-        	(*node).array.dims = dims;
-        	(*node).array.dimc = dim_count;
-        	return node;
-    	}
- 
+                if (tokens[*i].token_type != SYMBOL_COMMA)
+                    break;
+
+                (*i)++;
+            }
+
+            if (tokens[*i].token_type != SYMBOL_RBRACKET)
+                parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
+
+            (*i)++;
+
+            EXPR* node = smalloc(sizeof(EXPR));
+            memset(node, 0, sizeof(EXPR));
+
+            (*node).type = NODE_ARRAY;
+            (*node).array.name = sstrdup(tok.value);
+            (*node).array.dims = dims;
+            (*node).array.dimc = dim_count;
+
+            return node;
+        }
+
+        // Identifier expression
+        EXPR* node = smalloc(sizeof(EXPR));
+        memset(node, 0, sizeof(EXPR));
+
+        (*node).type = NODE_IDENTIFIER;
+        (*node).identifier = sstrdup(tok.value);
+
         return node;
     }
 
     if (tok.token_type == INTEGER_LITERAL)
     {
+        EXPR* node = smalloc(sizeof(EXPR));
+        memset(node, 0, sizeof(EXPR));
+
         (*node).type = NODE_INT_LITERAL;
         (*node).literal = sstrdup(tok.value);
         (*i)++;
+
         return node;
     }
 
     if (tok.token_type == SYMBOL_LPAREN)
     {
         (*i)++;
+
         EXPR* inner = parse_expression(i, 0);
-		overflow_control(*i, WRONG_EXPRESSION);
+        overflow_control(*i, WRONG_EXPRESSION);
+
         (*i)++;
-        free(node);
         return inner;
     }
 
-	parser_error(tok.line, tok.column, WRONG_EXPRESSION);
+    parser_error(tok.line, tok.column, WRONG_EXPRESSION);
 }
 
 static EXPR* parse_expression(size_t *i, int precedence)
@@ -437,6 +453,8 @@ static AST parse_function(size_t *i, size_t c)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
 
 	result.function.name = tokens[*i].value;
+
+	free(scope);
 	scope = sstrdup(tokens[*i].value);
 	(*i)++;
 
@@ -498,15 +516,15 @@ static AST parse_function(size_t *i, size_t c)
 void parser_main()
 {
 	ast = smalloc(sizeof(AST) * 2);
-	scope = smalloc(255);
-	strcpy(scope, "global");
+	scope = sstrdup("global");
 
 	for (size_t i = 0; i < tokens_counter; i++)
 	{
 		// If brace is closed then clean the scope.
 		if (strcmp(scope, "global") != 0 && tokens[i].token_type == SYMBOL_RBRACE)
 		{
-			strcpy(scope, "global");
+			free(scope);
+			scope = sstrdup("global");
 			continue;
 		}
 

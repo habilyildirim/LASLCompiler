@@ -27,5 +27,5 @@ func int32 main()
     int32 z = add(twice(3), one());
     int32 w = sum3(1, 2, 3);
 
-    return r + x + y + z + w;
+    return r + x + y + z + w; /~ return is 29 ~/
 }

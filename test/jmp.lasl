@@ -37,5 +37,5 @@ func int32 main()
 	r = r + 7;
 	:end
 
-	return r;
+	return r; /~ return is 34 ~/
 }

@@ -15,7 +15,7 @@ install: $(TARGET)
 	cp $(TARGET) /bin/
 
 test:
-	./$(TARGET) --Save all --Compile $(F)
+	AFL_USE_ASAN=1 $(MAKE) CC=afl-clang-fast
 
 clear_all: clean clean_test cleanobj
 

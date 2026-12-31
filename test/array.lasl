@@ -37,5 +37,5 @@ func int32 main()
 	int16 c[1];
 	c[0] = 3;
 
-	return sum + g[1,2] + g[1,0] + g[1,0] + g[0,1] + before + after + c[0];
+	return sum + g[1,2] + g[1,0] + g[1,0] + g[0,1] + before + after + c[0]; /~ return is 33 ~/
 }

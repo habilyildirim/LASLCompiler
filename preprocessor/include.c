@@ -50,6 +50,8 @@ char* PPparse_include(char* rf, size_t rf_counter, size_t i)
 void open_middlefile(char* path, incpart* part)
 {
 	char* tmp_path = trim_string(path);
+
+	free((*part).middle);
 	(*part).middle = open_buffer(tmp_path, &(*part).incfile_size);
 
 	if (strlen((*part).middle) < 2 ||
@@ -108,8 +110,8 @@ void get_bottom(char* rf, size_t start, size_t stop, incpart* part)
 
 void clear_posstrg(incpart* part)
 {
-    clear_buffer((*part).middle, &(*part).middlebuffer_size);
-    clear_buffer((*part).bottom, &(*part).bottombuffer_size);
+    free((*part).middle);
+    free((*part).bottom);
 
     (*part).middlebuffer_size = 128;
     (*part).bottombuffer_size = 128;

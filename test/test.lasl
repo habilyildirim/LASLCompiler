@@ -34,5 +34,5 @@ func INT main()
     INT looped = loop(three, LIMIT);
     r = r + looped;
 
-    return r; /~ must be 100 ~/
+    return r; /~ return is 100 ~/
 }

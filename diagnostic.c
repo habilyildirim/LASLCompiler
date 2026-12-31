@@ -117,7 +117,7 @@ void cli_error(const char* error_out)
 {
 	printf("CLI error: %s \n", error_out);
 	printf(HELP_OUT);
-	exit(1);
+	exit(EXIT_FAILURE);
 }
 
 void prep_error(const char* source_file, const size_t line, const size_t column, const PREP_LAYER_ERROR_TYPE ERROR_TYPE)
@@ -129,10 +129,10 @@ void prep_error(const char* source_file, const size_t line, const size_t column,
 		case END_SYMBOL:
 			// for diagnostic line control
 			printf("| Expected '@' at end of file. (Only included files)\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case END_SYMBOL_WRONG:
 			printf("| The '@' symbol is placed only at the end of included files.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		default:
 	}
 }
@@ -152,28 +152,28 @@ void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR
 	{
 		case INVALID_CHAR:
 			printf("| Invalid char.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case INVALID_ESCAPE:
 			printf("| Invalid escape.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case IS_NOT_HEX:
 			printf("| This char is not hexadecimal.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case IS_NOT_BIN:
 			printf("| This char is not binary.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case IS_NOT_DECIMAL:
 			printf("| This char is not decimal(number)\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case MULTIPLE_DOTS:
 			printf("| Multiple dots\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case IDENTIFIER_OVERFLOW:
 			printf("| Identifier name overflow. Identifier name must be 256(max) char\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		default:
 			printf("| Unexpected error\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 	}
 }
 
@@ -192,46 +192,46 @@ void parser_error(const size_t line, const size_t column, const PARSER_LAYER_ERR
 	{
 		case MISSING_ARG:
 			printf("| Missing argument.\n");
-			exit (1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_FUNCTION:
 			printf("| Syntax error; FUNCTION Useage ~>\nff <DATA_TYPE> <FUNCTION_NAME>(<VAR_DEFINATION>, ...)\n{\n	...\n}\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case NESTED_FUNCTIONS:
 			printf("| Nested error; Functions shoulden not be use nested.");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_CALL:
 			printf("| Syntax error; CALL Useage ~> <FUNCTION_NAME>(<PARAMETER>, PARAMETER>....)");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_UVAR:
 			printf("| Syntax error; UNSIGNED VARIABLE Useage ~> unsigned <DATA_TYPE> <VAR_NAME> ....\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_VAR:
 			printf("| Syntax error; VARIABLE Useage ~> <DATA_TYPE> <VAR_NAME> ....\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_JUMPER:
 			printf("| Syntax error; JUMPER Useage ~> jump (<CONDITION>) <IDENTIFIER>\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED_LABEL:
 			printf("| Syntax error; LABEL Useage ~> #<IDENTIFIER>\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case MISSING_SEMICOLON:
 			printf("| Syntax error; Missing semicolon (;)\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case MISSING_DOLLAR:
 			printf("| Syntax error; Missing dollar ($)\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case WRONG_EXPRESSION:
 			printf("| Incorrect expression.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case WRONG_CHRREQ:
 			printf("| Unexpected identifier\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNEXPECTED:
 			printf("| Unexpected keyword\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		default:
 			printf("| Unexpected error\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 	}
 }
 
@@ -257,34 +257,34 @@ void semantic_error(const char* source_file, const size_t line, const size_t col
 	{
 		case REDEFINITION:
 			printf("| of redefinition\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case UNDEFINED:
 			printf("| of undefined\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case GLOBAL_CANNOTRET:
 			printf("| Global cannot be return.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case CANNOT_RETNULLVAL:
 			printf("| Cannot be return to null value.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case TYPE_ERROR:
 			printf("| Invalid expression type.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case ARGC_MISSMATCH:
 			printf("| Argument counter miss match to function defination.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case WITHOUT_FUNCTION:
 			printf("| State without function.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case FILE_NOT_OPEN:
 			printf("| File not exists or permission error.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		case MAIN_FUNC_NOT_EXISTS:
 			printf("| Main point not exists.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 		default:
 			printf("| Unexpected error.\n");
-			exit(1);
+			exit(EXIT_FAILURE);
 	}
 }
 

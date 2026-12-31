@@ -17,7 +17,7 @@ void print_tokens(size_t ex)
 	}
 	
 	if (ex)
-		exit(0);
+		exit(EXIT_SUCCESS);
 }
 
 void print_expr(EXPR* e) 
@@ -185,5 +185,5 @@ void print_ast(size_t ex)
 	printf("AST COUNTER; %zu\n\n", ast_counter);
 
 	if (ex)
-		exit(0);
+		exit(EXIT_SUCCESS);
 }

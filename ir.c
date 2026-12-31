@@ -41,82 +41,69 @@ static void emit_ret(char* type, char* value)
 	ir_counter++;
 }
 
-static void emit_tmp_singleop(OP_TYPE optype, char* type, char* name, 
-	char* left, char* right, 
-	char* size, char* oper, 
-	bool lo_key, bool global_key)
+static void emit_tmp_singleop(OP_TYPE optype, char* type, char* name,
+    char* left, char* right,
+    char* size, char* oper,
+    bool lo_key, bool global_key)
 {
-	char* left_val = NULL;
-	if (left != NULL && is_arg(left))
-		sasprintf(&left_val, "%s__addr__", left);
-	else
-		left_val = left;
+    char* left_val = NULL;
+    if (left != NULL && is_arg(left))
+        sasprintf(&left_val, "%s__addr__", left);
+    else
+        left_val = left;
 
-	char* right_val = NULL;
+    char* right_val = NULL;
+    if (right != NULL && is_arg(right))
+        sasprintf(&right_val, "%s__addr__", right);
+    else
+        right_val = right;
 
-	if (right != NULL && is_arg(right))
-		sasprintf(&right_val, "%s__addr__", right);
-	else
-		right_val = right;
+    ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
+    ir[ir_counter].type = TYPE_TMP;
+    ir[ir_counter].tmp.oper = oper;
+    ir[ir_counter].tmp.type = type;
+    ir[ir_counter].tmp.name = name;
+    ir[ir_counter].tmp.left = left_val;
+    ir[ir_counter].tmp.right = right_val;
+    ir[ir_counter].tmp.lo_key = lo_key;
+    ir[ir_counter].tmp.size = size;
 
-	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
-	ir[ir_counter].type = TYPE_TMP;
-	ir[ir_counter].tmp.oper = oper;
-	ir[ir_counter].tmp.type = type;
-	ir[ir_counter].tmp.name = name;
-	ir[ir_counter].tmp.left = left_val;
-	ir[ir_counter].tmp.lo_key = lo_key;
-	ir[ir_counter].tmp.size = size;
+    if (global_key)
+        ir[ir_counter].scope = "global";
+    else
+        ir[ir_counter].scope = general_scope;
 
-	if (right != NULL)
-		ir[ir_counter].tmp.right = right_val;
-	if (global_key)
-		ir[ir_counter].scope = "global";
-	else
-		ir[ir_counter].scope = general_scope;
-
-	ir[ir_counter].tmp.op = optype;
-	ir_counter++;
+    ir[ir_counter].tmp.op = optype;
+    ir_counter++;
 }
 
 static void emit_call(char* tmp, char* callee, char* type, arg* args, size_t argc)
 {
-	arg* args_val = smalloc(sizeof(arg) * argc);
+    for (size_t i = 0; i < argc; i++)
+    {
+        if (is_arg(args[i].name))
+        {
+            char* arg_addr = NULL;
+            sasprintf(&arg_addr, "%s__addr__", args[i].name);
+            args[i].name = arg_addr;
+        }
+    }
 
-	for (size_t i = 0; i < argc; i++)
-	{
-		if (is_arg(args[i].name))
-		{
-			char* arg_addr = NULL;
-			sasprintf(&arg_addr, "%s__addr__", args[i].name);
-			args_val[i].name = arg_addr;
-			args_val[i].type = args[i].type;
-			continue;
-		}
+    ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
+    ir[ir_counter].type = TYPE_TMP;
+    ir[ir_counter].tmp.oper = "call";
+    ir[ir_counter].tmp.type = type;
+    ir[ir_counter].tmp.name = tmp;
+    ir[ir_counter].tmp.callee = callee;
+    ir[ir_counter].tmp.args = args;
+    ir[ir_counter].tmp.argc = argc;
+    ir[ir_counter].scope = "global";
+    ir[ir_counter].tmp.lo_key = 0;
+    ir[ir_counter].tmp.op = OP_CALL;
+    ir[ir_counter].tmp.left = NULL;
+    ir[ir_counter].tmp.right = NULL;
 
-		args_val[i].name = args[i].name;
-		args_val[i].type = args[i].type;
-	}
-
-	ir = srealloc(ir, sizeof(IR) * (ir_counter + 1));
-	ir[ir_counter].type = TYPE_TMP;
-	ir[ir_counter].tmp.oper = "call";
-	ir[ir_counter].tmp.type = type;
-	ir[ir_counter].tmp.name = tmp;
-	ir[ir_counter].tmp.callee = callee;
-
-	if (argc == 0)
-		ir[ir_counter].tmp.args = args;
-	else
-		ir[ir_counter].tmp.args = args_val;
-
-	ir[ir_counter].tmp.argc = argc;
-	ir[ir_counter].scope = "global";
-	ir[ir_counter].tmp.lo_key = 0;
-	ir[ir_counter].tmp.op = OP_CALL;
-	ir[ir_counter].tmp.left = NULL;
-	ir[ir_counter].tmp.right = NULL;
-	ir_counter++;
+    ir_counter++;
 }
 
 static void emit_alloc(char* var_name, char* type, bool global_key, char* size)
@@ -496,7 +483,11 @@ static char* expr(EXPR* e)
 		case NODE_CALL:
 		{
 			char* result_call = NULL;
-			arg* args = smalloc(sizeof(arg) * (*e).call.argc);
+			arg* args = NULL;
+
+			if ((*e).call.argc > 0)
+				args = smalloc(sizeof(arg) * (*e).call.argc);
+
 			char* type = get_functype((*e).call.callee);
 
 			for (size_t i = 0; i < (*e).call.argc; i++)
@@ -600,7 +591,10 @@ void ir_main()
 
 				IR arg_addr;
 				memset(&arg_addr, 0, sizeof(IR));
-				arg_addr.func.args = smalloc(sizeof(arg) * ast[i].function.argc);
+
+				if (ast[i].function.argc > 0) 
+					arg_addr.func.args = smalloc(sizeof(arg) * ast[i].function.argc);
+
 				size_t l = 0;
 				for (;l < ast[i].function.argc; l++)
 				{
@@ -640,13 +634,18 @@ void ir_main()
 						ast[i].function.args[c].name, NULL, 0, 1);
 				}
 
+				free(arg_addr.func.args);
 				break;
 			}
 
 			case CALL:
 			{
 				char* result_call = NULL;
-				arg* args = smalloc(sizeof(arg) * ast[i].call.argc);
+				arg* args = NULL; smalloc(sizeof(arg) * ast[i].call.argc);
+
+				if (ast[i].call.argc > 0)
+					args = smalloc(sizeof(arg) * ast[i].call.argc);
+				
 				char* type = get_functype(ast[i].call.callee);
 
 				for (size_t i = 0; i < ast[i].call.argc; i++)
