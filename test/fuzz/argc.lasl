@@ -1,4 +1,0 @@
-func int32 main()
-{
-    return argc;
-}

@@ -1,9 +1,0 @@
-func INT multiplier(INT val)
-{
-    INT doubled = val + val;
-    return doubled;
-}
-
-#include "modules/test2.laslm"
-
-@

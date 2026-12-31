@@ -46,7 +46,7 @@ const _symbol symbol_table[] =
 	{'$',  SYMBOL_DOLAR},
 	{'@',  END_INCFILE}
 };
-#define SYMBOL_TABLE_LENGTH 21
+#define SYMBOL_TABLE_LENGTH 20
 
 const _loperator logical_operator_table[] =
 {
