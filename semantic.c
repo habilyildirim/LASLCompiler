@@ -124,7 +124,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
         	{
         		semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 					ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-					ast_root.label.name, WITHOUT_FUNCTION);
+					(*e).identifier, WITHOUT_FUNCTION);
         	}
 
         	ref.scope = ast_root.scope;
@@ -177,7 +177,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 			{
 				semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 					ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-					ast_root.label.name, WITHOUT_FUNCTION);
+					(*e).call.callee, WITHOUT_FUNCTION);
 			}
 
 			ref.scope = ast_root.scope;
@@ -191,7 +191,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             	{
             		semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 						ast_root.scope, ast_root.scpline, ast_root.scpcolumn, 
-						NULL, ARGC_MISSMATCH);
+						(*e).call.callee, ARGC_MISSMATCH);
             	}
 
             	if ((*e).call.argc == 0)
@@ -214,7 +214,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
             	{
             		semantic_error(diagnostic_srcfile, ast_root.line,  ast_root.column,
 						ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-						(*e).identifier, TYPE_ERROR);
+						(*e).call.callee, TYPE_ERROR);
             	}
 
             	break;
@@ -222,7 +222,7 @@ void expr_control(AST ast_root, const char* data_type, EXPR* e)
 
 			semantic_error(diagnostic_srcfile, ast_root.line, ast_root.column,
 				ast_root.scope, ast_root.scpline, ast_root.scpcolumn,
-				(*e).identifier, UNDEFINED);
+				(*e).call.callee, UNDEFINED);
         default:
     }
 }
@@ -264,7 +264,7 @@ void semantic_main()
 				{
 					semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column,
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-						ast[i].label.name, WITHOUT_FUNCTION);
+						NULL, WITHOUT_FUNCTION);
 				}
 
 				expr_control(ast[i], "integer", ast[i].jumper.condition);
@@ -275,20 +275,24 @@ void semantic_main()
 				if (definiton_control("label", jumper_ref) > -1)
 					break;
 
-				for (size_t c = i;;c++)
+				bool label_found = false;
+				for (size_t c = i; c < ast_counter; c++)
 				{
-					if (ast[c].type == LABEL && strcmp(ast[c].label.name, ast[i].jumper.label) == 0)
-						break;
-
-					if(!(c < ast_counter) || strcmp(ast[c].scope, ast[i].scope) != 0)
+					if (ast[c].type == LABEL &&
+						strcmp(ast[c].scope, ast[i].scope) == 0 &&
+						strcmp(ast[c].label.name, ast[i].label.name) == 0)
 					{
-						semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column,
-							ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-							ast[i].label.name, UNDEFINED);
+						label_found = true;
+						break;	
 					}
 				}
 
-				break;
+				if (label_found)
+					break;
+
+				semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column,
+					ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
+					jumper_ref.label.name, UNDEFINED); // exit
 			case UVAR:
 			case VAR:
 				if (definiton_control("var", ast[i]) > -1)
@@ -327,7 +331,7 @@ void semantic_main()
 					{
 						semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column, 
 							ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-							ast[i].var.name, REDEFINITION);
+							ast[i].function.args[l].name, REDEFINITION);
 					}
 
 					var_buffer[var_counter] = function_ref;
@@ -344,7 +348,7 @@ void semantic_main()
 				{
 					semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column, 
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-						ast[i].label.name, WITHOUT_FUNCTION);
+						NULL, WITHOUT_FUNCTION);
 				}
 
 				AST return_ref;
@@ -361,7 +365,7 @@ void semantic_main()
 				{
 					semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column, 
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-						ast[i].label.name, WITHOUT_FUNCTION);
+						NULL, WITHOUT_FUNCTION);
 				}
 
 				/*
@@ -373,7 +377,6 @@ void semantic_main()
 				assgnmnt_ref.var.name = ast[i].assignment.name;
 				assgnmnt_ref.scope = ast[i].scope;
 				index = definiton_control("var", assgnmnt_ref);
-				ast[i].assignment.type = var_buffer[index].var.type;
 
 				if (index < 0)
 				{
@@ -381,6 +384,8 @@ void semantic_main()
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn, 
 						ast[i].assignment.name, UNDEFINED);
 				}
+
+				ast[i].assignment.type = var_buffer[index].var.type;
 
 				/*
 					No null expression control because
@@ -395,7 +400,7 @@ void semantic_main()
 				{
 					semantic_error(diagnostic_srcfile, ast[i].line, ast[i].column, 
 						ast[i].scope, ast[i].scpline, ast[i].scpcolumn,
-						ast[i].label.name, WITHOUT_FUNCTION);
+						ast[i].call.callee, WITHOUT_FUNCTION);
 				}
 
 				AST call_ref;

@@ -268,39 +268,43 @@ static void scan_word(_token_type *dt, const size_t i)
 
 static void scan_operator(_token_type *lo, _token_type *ro, size_t *i)
 {
-	char operator_tmp[3] = {buffer[*i], buffer[*i + 1], '\0'};
+    char operator_tmp[3] = {buffer[*i], '\0', '\0'};
 
-	if (isspace(buffer[*i + 1]))
-		operator_tmp[1] = '\0';
+    if (*i + 1 < buffersize)
+        operator_tmp[1] = buffer[*i + 1];
 
-	if ((!_isalnum(buffer[*i]) && !isspace(buffer[*i]))
-	&& (*lo = query_loperator_token(operator_tmp, i)) != NON)
-	{
-		if (*lo == LOPERATOR_NOT) // if single char
-			operator_tmp[1] = '\0';
-		emit_token(*lo, LOPERATOR, operator_tmp, tokens_counter, line_counter, column_counter);
+    if (isspace(operator_tmp[1]))
+        operator_tmp[1] = '\0';
 
-		/*
-			If lo is single char then increase
-			column position for diagnostic
-		*/
+    if ((!_isalnum(buffer[*i]) && !isspace(buffer[*i]))
+        && (*lo = query_loperator_token(operator_tmp, i)) != NON)
+    {
+        if (*lo == LOPERATOR_NOT)
+            operator_tmp[1] = '\0';
 
-		if (*lo != ROPERATOR_LESS && *lo != ROPERATOR_GREATER)
-			column_counter++;
-		tokens_counter++;
-	}
+        emit_token(*lo, LOPERATOR, operator_tmp, tokens_counter,
+                   line_counter, column_counter);
 
-	if ((!_isalnum(buffer[*i]) && !isspace(buffer[*i]))
-	&& (*ro = query_roperator_token(operator_tmp, i)) != NON && *lo == NON)
-	{
-		if (*ro == ROPERATOR_LESS || *ro == ROPERATOR_GREATER) // if single char
-			operator_tmp[1] = '\0';
-		emit_token(*ro, ROPERATOR, operator_tmp, tokens_counter, line_counter, column_counter);
+        if (*lo != ROPERATOR_LESS && *lo != ROPERATOR_GREATER)
+            column_counter++;
 
-		if (*ro != ROPERATOR_LESS && *ro != ROPERATOR_GREATER)
-			column_counter++;
-		tokens_counter++;
-	}
+        tokens_counter++;
+    }
+
+    if ((!_isalnum(buffer[*i]) && !isspace(buffer[*i]))
+        && (*ro = query_roperator_token(operator_tmp, i)) != NON && *lo == NON)
+    {
+        if (*ro == ROPERATOR_LESS || *ro == ROPERATOR_GREATER)
+            operator_tmp[1] = '\0';
+
+        emit_token(*ro, ROPERATOR, operator_tmp, tokens_counter,
+                   line_counter, column_counter);
+
+        if (*ro != ROPERATOR_LESS && *ro != ROPERATOR_GREATER)
+            column_counter++;
+
+        tokens_counter++;
+    }
 }
 
 static void scan_symbol(_token_type *ro, _token_type *lo, const size_t i)
@@ -367,91 +371,73 @@ static void update_position(const size_t i)
 
 static void read_string_literal(size_t *i, const size_t is_charliteral)
 {
-	if (buffer_mod != READ_STRING_LITERAL)
-		return;
-	char delimiter = '\"';
+    if (buffer_mod != READ_STRING_LITERAL)
+        return;
 
-	if (is_charliteral)
-		delimiter = '\'';
+    char delimiter = '"';
 
-	while (buffer_mod == READ_STRING_LITERAL)
-	{
-		update_position(*i);
+    if (is_charliteral)
+        delimiter = '\'';
 
-		if (buffer[*i] == delimiter)
-		{
-			_token_type ltmp_tt = STRING_LITERAL;
+    while (buffer_mod == READ_STRING_LITERAL)
+    {
+        if (*i >= buffersize || buffer[*i] == '\0')
+            lexer_error(line_counter, column_counter, UNTERMINATED_LITERAL);
 
-			if (is_charliteral)
-				ltmp_tt = CHAR_LITERAL;
+        update_position(*i);
 
-			emit_token(ltmp_tt, LITERAL, lexeme_buffer, tokens_counter, 
-				line_counter, column_counter);
-			clear_buffer(lexeme_buffer, &lexeme_buffer_counter);
-			tokens_counter++;
-			buffer_mod = READ;
-		}
+        if (buffer[*i] == delimiter)
+        {
+            _token_type ltmp_tt = STRING_LITERAL;
 
-		if (buffer[*i] == '\\')
-		{
-			char escape_tmp[2];
+            if (is_charliteral)
+                ltmp_tt = CHAR_LITERAL;
 
-			switch (buffer[*i + 1])
-			{
-				case '\\':
-					escape_tmp[0] = '\\';
-					break;
-				case '\'':
-					escape_tmp[0] = '\'';
-					break;
-				case '\"':
-					escape_tmp[0] = '\"';
-					break;
-				case 'n':
-					escape_tmp[0] = '\n';
-					break;
-				case 'r':
-					escape_tmp[0] = '\r';
-					break;
-				case 't':
-					escape_tmp[0] = '\t';
-					break;
-				case 'v':
-					escape_tmp[0] = '\v';
-					break;
-				case 'b':
-					escape_tmp[0] = '\b';
-					break;
-				case 'f':
-					escape_tmp[0] = '\f';
-					break;
-				case 'a':
-					escape_tmp[0] = '\a';
-					break;
-				case '0':
-					escape_tmp[0] = '\0';
-					break;
-				default:
-					lexer_error(line_counter, column_counter, INVALID_ESCAPE);
-			}
+            emit_token(ltmp_tt, LITERAL, lexeme_buffer, tokens_counter,
+                       line_counter, column_counter);
 
-			escape_tmp[1] = '\0';
-			read_buffer(escape_tmp, *i, READ_ESCAPE);
+            clear_buffer(lexeme_buffer, &lexeme_buffer_counter);
+            tokens_counter++;
+            buffer_mod = READ;
+            return;
+        }
 
-			/*
-				Skip 2 char for simple 
-				(max char 2) espace seq
+        if (buffer[*i] == '\\')
+        {
+            if (*i + 1 >= buffersize || buffer[*i + 1] == '\0')
+                lexer_error(line_counter, column_counter, UNTERMINATED_LITERAL);
 
-				\\ \' \" \n \r \t \v \b \f \a
-			*/
+            char escape_tmp[2];
 
-			(*i) += 2;
-			continue;
-		}
+            switch (buffer[*i + 1])
+            {
+                case '\\': escape_tmp[0] = '\\'; break;
+                case '\'': escape_tmp[0] = '\''; break;
+                case '"':  escape_tmp[0] = '"'; break;
+                case 'n':  escape_tmp[0] = '\n'; break;
+                case 'r':  escape_tmp[0] = '\r'; break;
+                case 't':  escape_tmp[0] = '\t'; break;
+                case 'v':  escape_tmp[0] = '\v'; break;
+                case 'b':  escape_tmp[0] = '\b'; break;
+                case 'f':  escape_tmp[0] = '\f'; break;
+                case 'a':  escape_tmp[0] = '\a'; break;
+                case '0':  escape_tmp[0] = '\0'; break;
 
-		read_buffer(buffer, *i, buffer_mod);
-		(*i)++;
-	}
+                default:
+                    lexer_error(line_counter, column_counter, INVALID_ESCAPE);
+            }
+
+            escape_tmp[1] = '\0';
+
+            read_buffer(escape_tmp, *i, READ_ESCAPE);
+
+            *i += 2;
+            continue;
+        }
+
+        read_buffer(buffer, *i, buffer_mod);
+        (*i)++;
+    }
 }
 
 static void read_char_literal(size_t *i)
@@ -562,24 +548,18 @@ void lexer_main(char* sourcefile_buffer, size_t sf_counter, char* sourcefile_pat
 			lexeme_buffer = srealloc(lexeme_buffer, lexeme_buffer_size);
 		}
 
-		/*
-			/~
-				Block comment
-			~/
-		*/
-
 		if (buffer[i] == '@')
 		{
 			update_position(i);
 			continue;
 		}
-		
+
 		if (i + 1 < buffersize)
 		{
-			if (buffer[i] == '/' && buffer[i + 1] == '~')
+			if ((buffer[i] == '/' && buffer[i + 1] == '~') && buffer_mod != PASS)
 				buffer_mod = BLOCK_PASS;
 
-			if (buffer[i] == '~' && buffer[i + 1] == '/')
+			if ((buffer[i] == '~' && buffer[i + 1] == '/') && buffer_mod != PASS)
 				buffer_mod = READ;
 		}
 

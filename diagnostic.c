@@ -44,55 +44,67 @@ size_t tab_counter = 0;
 
 static void print_lines(const char* diag, size_t line)
 {
-	char* file = sstrdup(root_file);
-	size_t filesize = rf_counter;
+	char* file;
 
 	if (diag != NULL)
-	{
 		file = sstrdup(diag);
-		filesize = strlen(diag);
+	else
+		file = sstrdup(root_file);
+
+	const size_t filesize = strlen(file);
+
+	if (line == 0)
+	{
+		free(file);
+		return;
 	}
-	
+
 	size_t c = 1;
 
-	for (size_t i = 0; i != filesize; i++)
+	for (size_t i = 0; i < filesize; i++)
 	{
 		if (c == line)
 		{
-			for (size_t t = i; file[t] == '\t'; t++)
+			for (size_t t = i; t < filesize && file[t] == '\t'; t++)
 				tab_counter++;
 		}
 
 		if (diag != NULL && c == line - 1)
 		{
-			for (;file[i] != '\n'; i++)
+			for (;i < filesize && file[i] != '\n' && file[i] != '\0'; i++)
 				printf("%c", file[i]);
-			
+
+				free(file);
+				return;
+		}
+
+		if (line == 1)
+		{
+			printf("\t");
+
+			for (size_t j = 0; j < filesize && 
+				file[j] != '\n' && file[j] != '\0'; j++)
+				printf("%c", file[j]);
+
+			free(file);
 			return;
 		}
 
-		if (line == 1) 
-		{
-		    printf("\t");
-		    for (size_t i = 0; file[i] != '\n' && file[i] != '\0'; i++)
-		        printf("%c", file[i]);
-		
-		    return;
-		}
-		
 		if (c == line - 1 || c == line)
-		{			
+		{
 			printf("\t");
-			
-			for (;file[i] != '\n'; i++)
+
+			for (; i < filesize && file[i] != '\n' && file[i] != '\0'; i++)
 				printf("%c", file[i]);
 
 			printf("\n");
 		}
 
-		if (file[i] == '\n')
+		if (i < filesize && file[i] == '\n')
 			c++;
 	}
+
+	free(file);
 }
 
 void print_caret(size_t column)
@@ -180,6 +192,9 @@ void lexer_error(const size_t line, const size_t column, const LEXER_LAYER_ERROR
 			exit(EXIT_FAILURE);
 		case IDENTIFIER_OVERFLOW:
 			printf("| Identifier name overflow. Identifier name must be 256(max) char\n");
+			exit(EXIT_FAILURE);
+		case UNTERMINATED_LITERAL:
+			printf("| Unterminated string or character literal.\n");
 			exit(EXIT_FAILURE);
 		default:
 			printf("| Unexpected error\n");

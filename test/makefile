@@ -7,7 +7,9 @@ AFL = afl-fuzz
 SOURCES = $(wildcard *.lasl)
 TARGETS = $(patsubst %.lasl,bin/%,$(SOURCES))
 
-.PHONY: all run clear fuzz-one
+FUZZ_TARGETS = $(filter %.lasl,$(MAKECMDGOALS))
+
+.PHONY: all clear $(FUZZ_TARGETS)
 
 all: $(TARGETS)
 
@@ -17,30 +19,14 @@ bin:
 bin/%: %.lasl | bin
 	$(COMPILER) -c $< -o $@
 
-run:
-	rm -rf fuzz
-	mkdir -p fuzz
-	cp $(SOURCES) fuzz/
-	cp -r modules fuzz/
-	cd fuzz && \
-	if [ -d ../fuzzout/default ]; then \
-		$(AFL) -i - -o ../fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null; \
-	else \
-		$(AFL) -i . -o ../fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null; \
-	fi
-
-%.lasl:
+$(FUZZ_TARGETS):
 	test -f "$@"
-	rm -rf fuzz
+	rm -rf fuzz fuzzout
 	mkdir -p fuzz
 	cp "$@" fuzz/
 	cp -r modules fuzz/
-	cd fuzz && \
-	if [ -d ../fuzzout/default ]; then \
-		$(AFL) -i - -o ../fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null; \
-	else \
-		$(AFL) -i . -o ../fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null; \
-	fi
+	mkdir -p fuzzout
+	$(AFL) -i fuzz -o fuzzout -- $(COMPILER_ABS) -c @@ -o /dev/null
 
 clear:
 	rm -rf bin fuzz fuzzout

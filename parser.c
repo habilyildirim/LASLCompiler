@@ -29,7 +29,13 @@
 static void overflow_control(const size_t c, PARSER_LAYER_ERROR_TYPE err)
 {
 	if (c >= tokens_counter)
-		parser_error(tokens[c - 1].line, tokens[c - 1].column, err);
+	{
+		if (c > 0 && tokens_counter > 0)
+			parser_error(tokens[tokens_counter - 1].line, 
+				tokens[tokens_counter - 1].column, err);
+
+		parser_error(0, 0, err);
+	}
 }
 
 static int get_precedence(_token t)
@@ -106,19 +112,22 @@ static EXPR* parse_primary(size_t *i)
             EXPR** args = NULL;
             size_t arg_count = 0;
 
-            while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
-            {
-                args = srealloc(args, sizeof(EXPR*) * (arg_count + 1));
-                args[arg_count++] = parse_expression(i, 0);
+			while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
+			{
+        		args = srealloc(args, sizeof(EXPR*) * (arg_count + 1));
+        		args[arg_count++] = parse_expression(i, 0);
+        		overflow_control(*i, WRONG_EXPRESSION);
 
-                if (tokens[*i].token_type != SYMBOL_COMMA)
-                    break;
+        		if (tokens[*i].token_type != SYMBOL_COMMA)
+					break;
 
-                (*i)++;
-            }
+				(*i)++;
+			}
 
-            if (tokens[*i].token_type != SYMBOL_RPAREN)
-                parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
+			overflow_control(*i, WRONG_EXPRESSION);
+
+			if (tokens[*i].token_type != SYMBOL_RPAREN)
+        		parser_error(tokens[*i].line, tokens[*i].column, WRONG_EXPRESSION);
 
             (*i)++;
 
@@ -141,10 +150,12 @@ static EXPR* parse_primary(size_t *i)
             EXPR** dims = NULL;
             size_t dim_count = 0;
 
-            while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_LBRACKET)
+            while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RBRACKET)
             {
                 dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
                 dims[dim_count++] = parse_expression(i, 0);
+
+				overflow_control(*i, WRONG_EXPRESSION);
 
                 if (tokens[*i].token_type != SYMBOL_COMMA)
                     break;
@@ -152,8 +163,10 @@ static EXPR* parse_primary(size_t *i)
                 (*i)++;
             }
 
-            if (tokens[*i].token_type != SYMBOL_RBRACKET)
-                parser_error(tokens[*i - 1].line, tokens[*i - 1].column, WRONG_EXPRESSION);
+			overflow_control(*i, WRONG_EXPRESSION);
+			
+			if (tokens[*i].token_type != SYMBOL_RBRACKET)
+				parser_error(tokens[*i].line, tokens[*i].column, WRONG_EXPRESSION);
 
             (*i)++;
 
@@ -190,16 +203,20 @@ static EXPR* parse_primary(size_t *i)
         return node;
     }
 
-    if (tok.token_type == SYMBOL_LPAREN)
-    {
-        (*i)++;
+	if (tok.token_type == SYMBOL_LPAREN)
+	{
+    	(*i)++;
+    	overflow_control(*i, WRONG_EXPRESSION);
 
-        EXPR* inner = parse_expression(i, 0);
-        overflow_control(*i, WRONG_EXPRESSION);
+    	EXPR* inner = parse_expression(i, 0);
+		overflow_control(*i, WRONG_EXPRESSION);
 
-        (*i)++;
-        return inner;
-    }
+    	if (tokens[*i].token_type != SYMBOL_RPAREN)
+        	parser_error(tokens[*i].line, tokens[*i].column, WRONG_EXPRESSION);
+
+    	(*i)++;
+    	return inner;
+	}
 
     parser_error(tok.line, tok.column, WRONG_EXPRESSION);
 }
@@ -216,8 +233,11 @@ static EXPR* parse_expression(size_t *i, int precedence)
         char* op = sstrdup(tok_op.value);
         size_t op_prec = get_precedence(tok_op);
         (*i)++;
+        overflow_control(*i, WRONG_EXPRESSION);
         
         EXPR* right = parse_expression(i, op_prec + 1);
+        overflow_control(*i, WRONG_EXPRESSION);
+
         EXPR* bin = smalloc(sizeof(EXPR));
         memset(bin, 0, sizeof(EXPR));
         (*bin).type = NODE_BINARY;
@@ -266,27 +286,32 @@ static AST parse_var(size_t *i, size_t c)
 
 	result.var.type = tokens[*i].value;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_VAR);
 	
 	if (tokens[*i].token_type != IDENTIFIER)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_VAR);
 
 	result.var.name = tokens[*i].value;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_VAR);
 	
 	if (tokens[*i].token_type == SYMBOL_LBRACKET)
 	{
 		EXPR** dims = NULL;
 		(*i)++;
+		overflow_control(*i, UNEXPECTED_VAR);
 		size_t dim_count = 0;
 
 		for (;(*i) < tokens_counter; (*i)++)
 		{
 			dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
 			dims[dim_count++] = parse_expression(&(*i), 0);
+			overflow_control(*i, UNEXPECTED_VAR);
 
 			if (tokens[*i].token_type != SYMBOL_COMMA)
 				break;
 		}
+		overflow_control(*i, UNEXPECTED_VAR);
 
 		if (tokens[*i].token_type != SYMBOL_RBRACKET)
 			parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_VAR);
@@ -295,6 +320,7 @@ static AST parse_var(size_t *i, size_t c)
 		result.var.dim_key = 1;
 		result.var.dims = dims;
 		(*i)++;
+		overflow_control(*i, UNEXPECTED_VAR);
 	}
 	else
 		result.var.dim_key = 0;
@@ -302,6 +328,8 @@ static AST parse_var(size_t *i, size_t c)
 	if (tokens[*i].token_type == SYMBOL_ASSIGN)
 	{
 		(*i)++;
+		overflow_control(*i, UNEXPECTED_VAR);
+
 		result.var.value = parse_expression(&(*i), 0);
 		overflow_control(*i, MISSING_SEMICOLON);
 
@@ -331,7 +359,7 @@ static AST parse_assignment(size_t *i, size_t c)
 	result.seq = c;
 	result.assignment.name = NULL;
 	result.assignment.value = parse_expression(&(*i), 0);
-	overflow_control(*i, MISSING_SEMICOLON);
+	overflow_control(*i, WRONG_EXPRESSION);
 
 	if (tokens[*i].token_type != SYMBOL_SEMICOLON)
 		parser_error(tokens[*i].line, tokens[*i].column, MISSING_SEMICOLON);
@@ -347,7 +375,10 @@ static AST parse_call(size_t *i, size_t c)
 	result.seq = c;
 
 	EXPR* inner_ast = parse_expression(&(*i), 0);
-	overflow_control(*i, MISSING_SEMICOLON);
+	overflow_control(*i, WRONG_EXPRESSION);
+
+	if (inner_ast->type != NODE_CALL)
+	    parser_error(tokens[*i].line, tokens[*i].column, WRONG_EXPRESSION);
 
 	result.call.callee = (*inner_ast).call.callee;
 	result.call.argc = (*inner_ast).call.argc;
@@ -372,9 +403,10 @@ static AST parse_return(size_t *i, size_t c)
 	result.type = RETURN;
 	result.seq = c;
 	(*i)++;
+	overflow_control(*i, MISSING_SEMICOLON);
 
 	result._return.value = parse_expression(&(*i), 0);
-	overflow_control(*i, MISSING_SEMICOLON);
+	overflow_control(*i, UNEXPECTED_VAR);
 
 	if (tokens[*i].token_type != SYMBOL_SEMICOLON)
 		parser_error(tokens[*i].line, tokens[*i].column, MISSING_SEMICOLON);
@@ -389,24 +421,27 @@ static AST parse_jumper(size_t *i, size_t c)
 	result.type = JUMPER;
 	result.seq = c;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_JUMPER);
 	
 	if (tokens[*i].token_type != SYMBOL_LPAREN)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_JUMPER);
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_JUMPER);
 	
 	result.jumper.condition = parse_expression(&(*i), 0);
+	overflow_control(*i, UNEXPECTED_JUMPER);
 
 	if (tokens[*i].token_type != SYMBOL_RPAREN)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_JUMPER);
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_JUMPER);
 	
 	if (tokens[*i].token_type != IDENTIFIER)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_JUMPER);
 
 	result.jumper.label = tokens[*i].value;
 	(*i)++;
-
-	overflow_control(*i, MISSING_SEMICOLON);
+	overflow_control(*i, UNEXPECTED_JUMPER);
 
 	if (tokens[*i].token_type != SYMBOL_SEMICOLON)
 		parser_error(tokens[*i].line, tokens[*i].column, MISSING_SEMICOLON);
@@ -421,6 +456,7 @@ static AST parse_label(size_t *i, size_t c)
 	result.type = LABEL;
 	result.seq = c;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_LABEL);
 	
 	if (tokens[*i].token_type != IDENTIFIER)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_LABEL);
@@ -442,12 +478,14 @@ static AST parse_function(size_t *i, size_t c)
 	result.type = FUNCTION;
 	result.seq = c;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	if (tokens[*i].token_group != DTYPE)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
 
 	result.function.type = tokens[*i].value;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	if (tokens[*i].token_type != IDENTIFIER)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
@@ -457,20 +495,25 @@ static AST parse_function(size_t *i, size_t c)
 	free(scope);
 	scope = sstrdup(tokens[*i].value);
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	if (tokens[*i].token_type != SYMBOL_LPAREN)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	/* PARSE FUNCTION PARAMETERS */
 
 	result.function.args = NULL;
 	size_t argc = 0;
 
-	while (tokens[*i].token_type != SYMBOL_RPAREN)
+	while (*i < tokens_counter && tokens[*i].token_type != SYMBOL_RPAREN)
 	{
 		if (tokens[*i].token_type == SYMBOL_COMMA)
+		{
 			(*i)++;
+			overflow_control(*i, UNEXPECTED_FUNCTION);
+		}
 
 		if (tokens[*i].token_group == DTYPE)
 		{	
@@ -478,6 +521,7 @@ static AST parse_function(size_t *i, size_t c)
 				sizeof(*result.function.args) * (argc + 1));
 			result.function.args[argc].type = tokens[*i].value;
 			(*i)++;
+			overflow_control(*i, UNEXPECTED_FUNCTION);
 
 			if (tokens[*i].token_type == IDENTIFIER)
 			{
@@ -492,9 +536,11 @@ static AST parse_function(size_t *i, size_t c)
 
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
 	}
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	result.function.argc = argc;
 	(*i)++;
+	overflow_control(*i, UNEXPECTED_FUNCTION);
 
 	if (tokens[*i].token_type != SYMBOL_LBRACE)
 		parser_error(tokens[*i].line, tokens[*i].column, UNEXPECTED_FUNCTION);
@@ -549,9 +595,10 @@ void parser_main()
 		/* PARSE IDENTIFIER ASSIGNMENT */
 
 		//overflow_control(i, MISSING_ARG);
-		if (tokens[i].token_type == IDENTIFIER && 
-			(tokens[i + 1].token_type == SYMBOL_ASSIGN || 
-			tokens[i + 1].token_type == SYMBOL_LBRACKET))
+		if (tokens[i].token_type == IDENTIFIER &&
+        	i + 1 < tokens_counter &&
+        	(tokens[i + 1].token_type == SYMBOL_ASSIGN ||
+         	tokens[i + 1].token_type == SYMBOL_LBRACKET))
 		{
 			char* var_name = tokens[i].value;
 			EXPR** dims = NULL;
@@ -570,14 +617,23 @@ void parser_main()
 				{
             		dims = srealloc(dims, sizeof(EXPR*) * (dim_count + 1));
             		dims[dim_count++] = parse_expression(&i, 0);
+            		overflow_control(i, WRONG_EXPRESSION);
 
            			if (tokens[i].token_type != SYMBOL_COMMA)
                 		break;
 					i++;
 				}
 
+				if (i >= tokens_counter)
+				{
+					parser_error(tokens[tokens_counter - 1].line,
+					tokens[tokens_counter - 1].column, WRONG_EXPRESSION);	
+				}
+
 				if (tokens[i].token_type != SYMBOL_RBRACKET)
-					parser_error(tokens[i - 1].line, tokens[i - 1].column, WRONG_EXPRESSION);
+					parser_error(tokens[i].line, tokens[i].column, WRONG_EXPRESSION);
+				if (i + 1 >= tokens_counter)
+					parser_error(tokens[i].line, tokens[i].column, MISSING_ARG);
 				if (tokens[i + 1].token_type != SYMBOL_ASSIGN)
 					break;
 
@@ -602,7 +658,9 @@ void parser_main()
 
 		/* PARSE CALL */
 		overflow_control(i, MISSING_ARG);
-		if (tokens[i].token_type == IDENTIFIER && tokens[i + 1].token_type == SYMBOL_LPAREN)
+		if (tokens[i].token_type == IDENTIFIER &&
+			i + 1 < tokens_counter &&
+			tokens[i + 1].token_type == SYMBOL_LPAREN)
 		{
 			ast[ast_counter] = parse_call(&i, ast_counter);
 			AST_NODE_COMMIT();
